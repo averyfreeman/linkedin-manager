@@ -127,6 +127,16 @@ export interface OperationError {
   retryable: boolean;
 }
 
+export interface LifecycleHookFailure {
+  hook: string;
+  event: string;
+  message: string;
+}
+
+export interface OperationLifecycleAudit {
+  afterHookFailures: LifecycleHookFailure[];
+}
+
 export interface OperationRecord {
   id: string;
   kind: OperationKind;
@@ -137,6 +147,7 @@ export interface OperationRecord {
   input: Record<string, unknown>;
   result?: unknown;
   error?: OperationError;
+  lifecycle?: OperationLifecycleAudit;
 }
 
 export interface OperationOutcome<T> {

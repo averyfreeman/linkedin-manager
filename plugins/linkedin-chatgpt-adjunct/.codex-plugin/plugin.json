@@ -1,0 +1,31 @@
+{
+  "id": "linkedin-chatgpt-adjunct",
+  "name": "linkedin-chatgpt-adjunct",
+  "version": "0.2.0",
+  "description": "A safety-gated CLI and MCP adjunct for user-approved LinkedIn work through an authenticated visible browser tab.",
+  "author": {
+    "name": "Avery Freeman"
+  },
+  "repository": "https://github.com/averyfreeman/linkedin-chatgpt-adjunct",
+  "homepage": "https://github.com/averyfreeman/linkedin-chatgpt-adjunct",
+  "license": "ISC",
+  "keywords": [
+    "linkedin",
+    "mcp",
+    "chatgpt",
+    "browser",
+    "cli",
+    "automation"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "LinkedIn ChatGPT Adjunct",
+    "shortDescription": "Review and update LinkedIn through an authenticated visible tab.",
+    "longDescription": "Provides a scriptable CLI and MCP tools for bounded LinkedIn review, profile changes, and post publication with dry runs, confirmations, idempotency, journaling, lifecycle verification, and human-paced browser actions.",
+    "developerName": "Avery Freeman",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Write"],
+    "defaultPrompt": "Use the LinkedIn adjunct to inspect the authenticated tab, review the requested change, and ask for explicit confirmation before any LinkedIn mutation."
+  }
+}

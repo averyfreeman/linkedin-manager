@@ -1,9 +1,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { createInterface } from "node:readline/promises";
 import { Command, CommanderError } from "commander";
 import { AdjunctError, toAdjunctError } from "./errors.js";
 import { FileOperationJournal } from "./journal.js";
+import { pacingFromEnvironment, parsePacingProfile, PacingPolicy } from "./pacing.js";
 import { parsePostMarkdown } from "./post.js";
 import { parseProfileMarkdown, profileToMarkdown, selectProfileChange } from "./profile.js";
 import { CdpBrowserProvider } from "./provider.js";
@@ -24,6 +26,9 @@ interface RootOptions {
   dryRun: boolean;
   journal: string;
   maxChars: string;
+  pacing: string;
+  pacingMinMs?: string;
+  pacingMaxMs?: string;
 }
 
 function streamWrite(stream: NodeJS.WritableStream, value: string): void {
@@ -49,6 +54,21 @@ function confirmFor(root: RootOptions, commandYes?: boolean): boolean {
   return commandYes ?? root.yes;
 }
 
+async function manualStepPrompt(action: string): Promise<void> {
+  if (!process.stdin.isTTY) {
+    throw new AdjunctError(`Manual pacing requires an interactive terminal before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
+  }
+  const readline = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = await readline.question(`LinkedIn adjunct step '${action}'. Continue? [y/N] `);
+    if (answer.trim().toLowerCase() !== "y") {
+      throw new AdjunctError(`Manual pacing stopped before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
+    }
+  } finally {
+    readline.close();
+  }
+}
+
 export function createProgram(runtime: CliRuntime = {}): { program: Command; dispose: () => Promise<void> } {
   const program = new Command();
   let service = runtime.service;
@@ -58,9 +78,16 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
   const getService = (): LinkedInAdjunct => {
     if (service) return service;
     const root = getRoot();
+    const profile = parsePacingProfile(root.pacing);
     provider = new CdpBrowserProvider({
       debugPort: Number(root.debugPort),
       ...(root.tabId ? { tabId: root.tabId } : {}),
+      pacing: new PacingPolicy({
+        profile,
+        ...(root.pacingMinMs ? { minActionDelayMs: Number(root.pacingMinMs) } : {}),
+        ...(root.pacingMaxMs ? { maxActionDelayMs: Number(root.pacingMaxMs) } : {}),
+        ...(profile === "manual" ? { onManualStep: manualStepPrompt } : {}),
+      }),
     });
     const journal = new FileOperationJournal(path.resolve(root.journal));
     service = new LinkedInAdjunct(provider, journal, {
@@ -81,6 +108,9 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
     .option("--dry-run", "Force a mutation plan even when --yes is present", false)
     .option("--journal <path>", "Operation journal path", process.env.LINKEDIN_ADJUNCT_JOURNAL ?? ".linkedin-adjunct/operations.jsonl")
     .option("--max-chars <count>", "Maximum visible page characters", "12000")
+    .option("--pacing <profile>", "Action pacing: off, standard, cautious, or manual", process.env.LINKEDIN_PACING_PROFILE ?? pacingFromEnvironment().profile)
+    .option("--pacing-min-ms <milliseconds>", "Override the minimum inter-action delay", process.env.LINKEDIN_PACING_MIN_MS)
+    .option("--pacing-max-ms <milliseconds>", "Override the maximum inter-action delay", process.env.LINKEDIN_PACING_MAX_MS)
     .showHelpAfterError()
     .exitOverride();
 
@@ -179,6 +209,7 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
         outcome: await getService().applyProfileChange(selected, {
           confirm: confirmFor(root, options.yes),
           dryRun: root.dryRun || !confirmFor(root, options.yes),
+          ...(tabIdFor(root, options.tabId) ? { tabId: tabIdFor(root, options.tabId) } : {}),
           ...(options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
         }),
       });
@@ -197,14 +228,15 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
     .description("Publish one validated Markdown post after explicit confirmation")
     .requiredOption("-f, --file <path>", "Markdown post")
     .option("-y, --yes", "Confirm publication")
+    .option("--tab-id <id>", "Override the selected tab")
     .option("--idempotency-key <key>", "Stable retry key")
-    .action(async (options: { file: string; yes?: boolean; idempotencyKey?: string }) => {
+    .action(async (options: { file: string; yes?: boolean; tabId?: string; idempotencyKey?: string }) => {
       const root = getRoot();
       const draft = parsePostMarkdown(await readFile(options.file, "utf8"), options.file);
       emit(runtime, root, await getService().publishPost(draft, {
         confirm: confirmFor(root, options.yes),
         dryRun: root.dryRun || !confirmFor(root, options.yes),
-        ...(root.tabId ? { tabId: root.tabId } : {}),
+        ...(tabIdFor(root, options.tabId) ? { tabId: tabIdFor(root, options.tabId) } : {}),
         ...(options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
       }));
     });

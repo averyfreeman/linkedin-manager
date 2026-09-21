@@ -11,6 +11,8 @@ This repository is a new sibling project based on the existing `devtools-mcp-lin
 - A browser-provider boundary that currently includes a Playwright/CDP adapter and an in-memory adapter for tests.
 - A safety-first operation journal with dry-run results, explicit confirmation, idempotency keys, and verification receipts.
 - A profile patch/diff model that makes one reviewed change explicit instead of silently applying a whole document.
+- A private repo-local OpenAI/Codex marketplace plugin with a local stdio MCP configuration and agent operating skill.
+- Typed lifecycle events for capture/publish verification and bounded `off`, `standard`, `cautious`, and `manual` pacing profiles.
 
 ## What this is not
 
@@ -87,6 +89,8 @@ npm run dev -- operation show OPERATION_ID --json
 
 Global options include `--debug-port`, `--tab-id`, `--json`, `--yes`, `--dry-run`, and `--journal`. See [the automation guide](./docs/automation.md) for cron-safe patterns and exit codes.
 
+Pacing is configured with `--pacing off|standard|cautious|manual` or `LINKEDIN_PACING_PROFILE`. Manual mode prompts in an interactive terminal and returns `STEP_CONFIRMATION_REQUIRED` to noninteractive callers.
+
 ## MCP server
 
 Build and run the local stdio server:
@@ -97,6 +101,10 @@ npm run mcp
 ```
 
 Configure the local MCP client using an absolute path; a generic configuration shape is provided in [`config/mcp.local.example.json`](./config/mcp.local.example.json). ChatGPT Desktop configuration and browser-session limitations are documented in [`docs/chatgpt-desktop.md`](./docs/chatgpt-desktop.md).
+
+The generated plugin is in [`plugins/linkedin-chatgpt-adjunct`](./plugins/linkedin-chatgpt-adjunct), with a repo-local private marketplace at [`.agents/plugins/marketplace.json`](./.agents/plugins/marketplace.json). Register that marketplace with the Codex plugin UI or CLI, then install `linkedin-chatgpt-adjunct` after building the repository. The plugin intentionally advertises local stdio, because that is the transport that can safely reach the user-owned CDP session.
+
+For an operator-managed deployment, run `npm run build && npm run mcp:http`. It serves Streamable HTTP at `/mcp` and health at `/healthz`. Keep it loopback-only unless `MCP_AUTH_TOKEN`, TLS certificates, and an explicit remote browser provider are configured. See [`config/mcp.https.example.json`](./config/mcp.https.example.json).
 
 The tools are intentionally intent-level rather than raw browser primitives:
 
@@ -121,6 +129,7 @@ npm test
 npm run typecheck
 npm run build
 npm run schema:check
+npm run verify:all
 ```
 
 The tests use an in-memory browser provider. No test needs a live LinkedIn account, a browser cookie, or network access.

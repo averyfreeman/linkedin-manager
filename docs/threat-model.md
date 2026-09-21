@@ -26,9 +26,12 @@
 - operation IDs, idempotency keys, and verification receipts;
 - fail-closed semantic-control lookup;
 - no page instruction can change the allowlist or safety policy;
+- bearer authentication, loopback defaults, and TLS requirements for non-loopback HTTP;
+- non-loopback refusal of the local CDP provider;
+- lifecycle hooks receive hashes and bounded metadata rather than full content by default;
+- bounded pacing and manual continuation at the browser-action boundary;
 - test suite uses a memory provider and never needs a real account.
 
 ## Residual risk
 
 An already-authenticated browser is powerful. The user remains responsible for the selected account, Chrome debugging exposure, local filesystem permissions, LinkedIn policy compliance, and final review of every mutation.
-

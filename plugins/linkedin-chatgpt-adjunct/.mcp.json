@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "linkedin-adjunct-local": {
+      "command": "bash",
+      "args": ["./scripts/launch-local-mcp"],
+      "cwd": ".",
+      "env": {
+        "LINKEDIN_PACING_PROFILE": "standard"
+      }
+    }
+  }
+}

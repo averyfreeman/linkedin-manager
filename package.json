@@ -1,6 +1,6 @@
 {
   "name": "linkedin-chatgpt-adjunct",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A local CLI and stdio MCP adjunct for user-approved LinkedIn work in an authenticated browser tab.",
   "private": true,
   "type": "module",
@@ -8,7 +8,8 @@
   "types": "./dist/index.d.ts",
   "bin": {
     "linkedin-adjunct": "./dist/cli.js",
-    "linkedin-adjunct-mcp": "./dist/mcp.js"
+    "linkedin-adjunct-mcp": "./dist/mcp.js",
+    "linkedin-adjunct-mcp-http": "./dist/mcp-http.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -16,7 +17,9 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "dev": "tsx src/cli.ts",
     "mcp": "tsx src/mcp.ts",
-    "schema:check": "tsx src/schema-check.ts"
+    "mcp:http": "tsx src/mcp-http.ts",
+    "schema:check": "tsx src/schema-check.ts",
+    "verify:all": "node scripts/verify.mjs"
   },
   "engines": {
     "node": ">=20"

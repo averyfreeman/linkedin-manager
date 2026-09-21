@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { AdjunctError, toAdjunctError } from "./errors.js";
+import { LifecycleBus, type LifecycleEvent, originOf } from "./lifecycle.js";
 import { hashPost } from "./post.js";
 import { assertProfileChange, diffProfile } from "./profile.js";
 import type { OperationJournal } from "./journal.js";
@@ -9,6 +10,7 @@ import type {
   DownloadPageRequest,
   OperationError,
   OperationKind,
+  OperationLifecycleAudit,
   OperationOutcome,
   OperationRecord,
   PageReview,
@@ -18,11 +20,13 @@ import type {
   ProfileSnapshot,
   PublishReceipt,
   ReviewPageRequest,
+  LifecycleHookFailure,
 } from "./types.js";
 
 export interface ServiceOptions {
   defaultTabId?: string;
   defaultMaxChars?: number;
+  lifecycle?: LifecycleBus;
 }
 
 export interface PostPreview {
@@ -46,9 +50,30 @@ function summarizeDraft(draft: PostDraft): Record<string, unknown> {
   };
 }
 
+function makeLifecycleEvent(name: LifecycleEvent["name"], operation: OperationRecord | undefined, metadata: Record<string, unknown>, tabOrigin?: string): LifecycleEvent {
+  return {
+    name,
+    occurredAt: new Date().toISOString(),
+    ...(operation ? { operationId: operation.id, operationKind: operation.kind } : {}),
+    ...(tabOrigin ? { tabOrigin } : {}),
+    metadata,
+  };
+}
+
+function lifecycleAudit(failures: LifecycleHookFailure[]): OperationLifecycleAudit | undefined {
+  return failures.length ? { afterHookFailures: failures } : undefined;
+}
+
+type NewOperation = {
+  record: OperationRecord;
+  reused: false;
+  lifecycleFailures: LifecycleHookFailure[];
+};
+
 export class LinkedInAdjunct {
   private readonly defaultTabId?: string;
   private readonly defaultMaxChars: number;
+  private readonly lifecycle: LifecycleBus;
 
   constructor(
     private readonly provider: BrowserProvider,
@@ -57,6 +82,7 @@ export class LinkedInAdjunct {
   ) {
     this.defaultTabId = options.defaultTabId;
     this.defaultMaxChars = options.defaultMaxChars ?? 12_000;
+    this.lifecycle = options.lifecycle ?? new LifecycleBus();
   }
 
   async listTabs(): Promise<BrowserTab[]> {
@@ -79,19 +105,23 @@ export class LinkedInAdjunct {
     if (operation.reused) return operation.outcome;
 
     if (!confirmation.confirm || confirmation.dryRun) {
-      const record = await this.journal.finish(operation.record.id, "planned", undefined, undefined);
-      return { operationId: record.id, status: "planned", dryRun: true, preview: { action: "download_page", outputPath: input.outputPath } };
+      return this.finishPlanned(operation, { action: "download_page", outputPath: input.outputPath });
     }
     try {
+      await this.lifecycle.emitBefore(makeLifecycleEvent("content.capture.started", operation.record, { kind: "page_download" }));
       const result = await this.provider.downloadPage({
         ...input,
         ...(input.tabId ?? this.defaultTabId ? { tabId: input.tabId ?? this.defaultTabId } : {}),
         maxChars: input.maxChars ?? this.defaultMaxChars,
       });
-      const record = await this.journal.finish(operation.record.id, "succeeded", result);
-      return { operationId: record.id, status: "succeeded", dryRun: false, result };
+      return this.finishSucceeded(operation, result, makeLifecycleEvent("content.capture.verified", operation.record, {
+        kind: "page_download",
+        bytes: result.bytes,
+        sha256: result.sha256,
+        truncated: result.review.truncated,
+      }, originOf(result.review.url)));
     } catch (error) {
-      throw await this.fail(operation.record, error);
+      throw await this.fail(operation.record, error, operation.lifecycleFailures);
     }
   }
 
@@ -120,15 +150,23 @@ export class LinkedInAdjunct {
     if (operation.reused) return operation.outcome;
 
     if (!confirmation.confirm || confirmation.dryRun) {
-      const record = await this.journal.finish(operation.record.id, "planned");
-      return { operationId: record.id, status: "planned", dryRun: true, preview: { action: "apply_profile_change", change } };
+      return this.finishPlanned(operation, { action: "apply_profile_change", change });
     }
     try {
+      await this.lifecycle.emitBefore(makeLifecycleEvent("mutation.submit.started", operation.record, {
+        operation: change.operation,
+        field: change.field,
+        kind: change.kind,
+      }));
       const result = await this.provider.applyProfileChange({ change, operationId: operation.record.id, ...(confirmation.tabId ? { tabId: confirmation.tabId } : {}) });
-      const record = await this.journal.finish(operation.record.id, "succeeded", result);
-      return { operationId: record.id, status: "succeeded", dryRun: false, result };
+      return this.finishSucceeded(operation, result, makeLifecycleEvent("mutation.verified", operation.record, {
+        operation: change.operation,
+        field: change.field,
+        kind: change.kind,
+        verified: result.verified,
+      }));
     } catch (error) {
-      throw await this.fail(operation.record, error);
+      throw await this.fail(operation.record, error, operation.lifecycleFailures);
     }
   }
 
@@ -138,15 +176,23 @@ export class LinkedInAdjunct {
     if (operation.reused) return operation.outcome as OperationOutcome<PublishReceipt>;
 
     if (!confirmation.confirm || confirmation.dryRun) {
-      const record = await this.journal.finish(operation.record.id, "planned");
-      return { operationId: record.id, status: "planned", dryRun: true, preview: { action: "publish_post", ...summarizeDraft(draft) } };
+      return this.finishPlanned<PublishReceipt>(operation, { action: "publish_post", ...summarizeDraft(draft) });
     }
     try {
+      await this.lifecycle.emitBefore(makeLifecycleEvent("mutation.submit.started", operation.record, {
+        operation: "publish_post",
+        characterCount: draft.characterCount,
+        contentSha256: hashPost(draft),
+      }));
       const result = await this.provider.publishPost({ draft, operationId: operation.record.id, ...(confirmation.tabId ? { tabId: confirmation.tabId } : {}) });
-      const record = await this.journal.finish(operation.record.id, "succeeded", result);
-      return { operationId: record.id, status: "succeeded", dryRun: false, result };
+      return this.finishSucceeded(operation, result, makeLifecycleEvent("content.publish.verified", operation.record, {
+        characterCount: draft.characterCount,
+        contentSha256: result.contentSha256,
+        verified: result.verified,
+        published: Boolean(result.publishedUrl),
+      }, originOf(result.publishedUrl)));
     } catch (error) {
-      throw await this.fail(operation.record, error);
+      throw await this.fail(operation.record, error, operation.lifecycleFailures);
     }
   }
 
@@ -156,7 +202,11 @@ export class LinkedInAdjunct {
     return operation;
   }
 
-  private async startOrReuse(kind: OperationKind, input: Record<string, unknown>, idempotencyKey?: string): Promise<{ record: OperationRecord; reused: false } | { reused: true; outcome: OperationOutcome<unknown> }> {
+  async dispose(): Promise<void> {
+    await this.provider.dispose?.();
+  }
+
+  private async startOrReuse(kind: OperationKind, input: Record<string, unknown>, idempotencyKey?: string): Promise<NewOperation | { reused: true; outcome: OperationOutcome<unknown> }> {
     if (idempotencyKey) {
       const existing = await this.journal.findByIdempotencyKey(idempotencyKey);
       if (existing && (existing.status === "succeeded" || existing.status === "planned")) {
@@ -171,12 +221,31 @@ export class LinkedInAdjunct {
         };
       }
     }
-    return { record: await this.journal.start(kind, input, idempotencyKey), reused: false };
+    const record = await this.journal.start(kind, input, idempotencyKey);
+    const lifecycleFailures = await this.lifecycle.emitAfter(makeLifecycleEvent("operation.started", record, { kind }));
+    return { record, reused: false, lifecycleFailures };
   }
 
-  private async fail(operation: OperationRecord, error: unknown): Promise<never> {
+  private async finishPlanned<T = unknown>(operation: NewOperation, preview: Record<string, unknown>): Promise<OperationOutcome<T>> {
+    const completionFailures = await this.lifecycle.emitAfter(makeLifecycleEvent("operation.completed", operation.record, { status: "planned" }));
+    const record = await this.journal.finish(operation.record.id, "planned", undefined, undefined, lifecycleAudit([...operation.lifecycleFailures, ...completionFailures]));
+    return { operationId: record.id, status: "planned", dryRun: true, preview };
+  }
+
+  private async finishSucceeded<T>(operation: NewOperation, result: T, verificationEvent: LifecycleEvent): Promise<OperationOutcome<T>> {
+    const verificationFailures = await this.lifecycle.emitAfter(verificationEvent);
+    const completionFailures = await this.lifecycle.emitAfter(makeLifecycleEvent("operation.completed", operation.record, { status: "succeeded" }, verificationEvent.tabOrigin));
+    const record = await this.journal.finish(operation.record.id, "succeeded", result, undefined, lifecycleAudit([...operation.lifecycleFailures, ...verificationFailures, ...completionFailures]));
+    return { operationId: record.id, status: "succeeded", dryRun: false, result };
+  }
+
+  private async fail(operation: OperationRecord, error: unknown, startedFailures: LifecycleHookFailure[] = []): Promise<never> {
     const adjunctError = toAdjunctError(error);
-    await this.journal.finish(operation.id, "failed", undefined, operationError(adjunctError));
+    const failureHooks = await this.lifecycle.emitAfter(makeLifecycleEvent("operation.failed", operation, {
+      code: adjunctError.code,
+      retryable: adjunctError.retryable,
+    }));
+    await this.journal.finish(operation.id, "failed", undefined, operationError(adjunctError), lifecycleAudit([...startedFailures, ...failureHooks]));
     throw adjunctError;
   }
 }

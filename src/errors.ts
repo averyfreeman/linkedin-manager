@@ -9,7 +9,10 @@ export type AdjunctErrorCode =
   | "LIMIT_EXCEEDED"
   | "OPERATION_NOT_FOUND"
   | "JOURNAL_FAILURE"
-  | "BROWSER_FAILURE";
+  | "BROWSER_FAILURE"
+  | "LIFECYCLE_VETO"
+  | "STEP_CONFIRMATION_REQUIRED"
+  | "REMOTE_PROVIDER_REQUIRED";
 
 export class AdjunctError extends Error {
   readonly code: AdjunctErrorCode;
@@ -37,8 +40,8 @@ export class AdjunctError extends Error {
 }
 
 export function exitCodeFor(code: AdjunctErrorCode): number {
-  if (code === "INVALID_INPUT" || code === "SAFETY_CONFIRMATION_REQUIRED" || code === "LIMIT_EXCEEDED") return 2;
-  if (code === "NO_LINKEDIN_TAB" || code === "AMBIGUOUS_TAB" || code === "AUTHENTICATION_REQUIRED" || code === "BROWSER_FAILURE") return 3;
+  if (code === "INVALID_INPUT" || code === "SAFETY_CONFIRMATION_REQUIRED" || code === "LIMIT_EXCEEDED" || code === "LIFECYCLE_VETO" || code === "STEP_CONFIRMATION_REQUIRED") return 2;
+  if (code === "NO_LINKEDIN_TAB" || code === "AMBIGUOUS_TAB" || code === "AUTHENTICATION_REQUIRED" || code === "BROWSER_FAILURE" || code === "REMOTE_PROVIDER_REQUIRED") return 3;
   if (code === "UNSUPPORTED_CONTROL" || code === "VERIFICATION_FAILED") return 4;
   if (code === "JOURNAL_FAILURE" || code === "OPERATION_NOT_FOUND") return 5;
   return 1;
@@ -51,4 +54,3 @@ export function toAdjunctError(error: unknown): AdjunctError {
   }
   return new AdjunctError(String(error), { code: "BROWSER_FAILURE", retryable: true });
 }
-

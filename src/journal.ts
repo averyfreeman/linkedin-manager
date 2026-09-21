@@ -2,11 +2,11 @@ import { appendFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { AdjunctError } from "./errors.js";
-import type { OperationError, OperationKind, OperationRecord, OperationStatus } from "./types.js";
+import type { OperationError, OperationKind, OperationLifecycleAudit, OperationRecord, OperationStatus } from "./types.js";
 
 export interface OperationJournal {
   start(kind: OperationKind, input: Record<string, unknown>, idempotencyKey?: string): Promise<OperationRecord>;
-  finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError): Promise<OperationRecord>;
+  finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError, lifecycle?: OperationLifecycleAudit): Promise<OperationRecord>;
   get(id: string): Promise<OperationRecord | undefined>;
   findByIdempotencyKey(key: string): Promise<OperationRecord | undefined>;
 }
@@ -31,12 +31,13 @@ export class FileOperationJournal implements OperationJournal {
     return record;
   }
 
-  async finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError): Promise<OperationRecord> {
+  async finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError, lifecycle?: OperationLifecycleAudit): Promise<OperationRecord> {
     const current = await this.get(id);
     if (!current) throw new AdjunctError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
     let record: OperationRecord = { ...current, status, finishedAt: new Date().toISOString() };
     record = withOptional(record, "result", result);
     record = withOptional(record, "error", error);
+    record = withOptional(record, "lifecycle", lifecycle);
     await this.append(record);
     return record;
   }
@@ -86,7 +87,7 @@ export class MemoryOperationJournal implements OperationJournal {
     return record;
   }
 
-  async finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError): Promise<OperationRecord> {
+  async finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError, lifecycle?: OperationLifecycleAudit): Promise<OperationRecord> {
     const current = this.records.get(id);
     if (!current) throw new AdjunctError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
     const record: OperationRecord = {
@@ -95,6 +96,7 @@ export class MemoryOperationJournal implements OperationJournal {
       finishedAt: new Date().toISOString(),
       ...(result === undefined ? {} : { result }),
       ...(error === undefined ? {} : { error }),
+      ...(lifecycle === undefined ? {} : { lifecycle }),
     };
     this.records.set(id, record);
     return record;
@@ -108,4 +110,3 @@ export class MemoryOperationJournal implements OperationJournal {
     return [...this.records.values()].find((record) => record.idempotencyKey === key && record.status !== "running");
   }
 }
-

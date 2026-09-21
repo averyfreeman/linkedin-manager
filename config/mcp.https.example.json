@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "linkedin-adjunct-https": {
+      "type": "streamable-http",
+      "url": "https://your-private-host.example/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MCP_AUTH_TOKEN}"
+      }
+    }
+  }
+}

@@ -3,9 +3,10 @@
 ## Boundary map
 
 ```text
-CLI ───────────────┐
-                   ├── Application service ─── Operation journal
-stdio MCP server ──┘             │
+Codex plugin ───────┐
+CLI ────────────────┼── Application service ─── Operation journal
+stdio MCP server ──┤             │                  │
+HTTP MCP server ───┘             ├── Lifecycle bus ─┘
                                  ▼
                          Browser provider interface
                                  │
@@ -23,6 +24,16 @@ The provider exposes intent-level operations: list tabs, review a visible page, 
 
 The CDP implementation attaches to a user-owned Chrome instance, selects an existing LinkedIn tab, and interacts with rendered page controls. The in-memory implementation is the test seam. A future browser handoff integration can implement the same provider contract only if ChatGPT or the browser extension exposes a supported API; the project will not infer one from private behavior.
 
+## Plugin and transport boundary
+
+The plugin contributes agent instructions and a local stdio MCP configuration. It launches the already-built server through a repository-relative wrapper and does not contain a second LinkedIn implementation. The HTTP entrypoint reuses the same `createMcpServer` registration and service object, so transport choice cannot change tool semantics.
+
+HTTP is stateless at the MCP transport layer. The operation journal supplies durable local state, while a future remote deployment must supply a browser provider that is safe to run outside the user’s desktop. Non-loopback local-CDP exposure is refused.
+
+## Lifecycle and pacing seams
+
+`LifecycleBus` emits redacted before/after events around capture, mutation, verification, completion, and failure. Before hooks may veto; after hooks are best-effort and their failures are journaled. `PacingPolicy` sits at the rendered-browser action boundary, where it can delay navigation, click, fill, and submit operations or require manual continuation.
+
 ## Data flow
 
 1. The caller supplies a path or structured request.
@@ -34,4 +45,3 @@ The CDP implementation attaches to a user-owned Chrome instance, selects an exis
 ## Failure policy
 
 Ambiguous tabs, missing semantic controls, authentication challenges, unsupported profile sections, limit violations, and failed verification are hard failures. The provider never falls back to private endpoints or broad scraping when a visible control cannot be found.
-

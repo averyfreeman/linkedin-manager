@@ -12,6 +12,8 @@ The CLI is designed for shell scripts and cron:
 - treat exit code `4` as a LinkedIn/UI verification failure;
 - treat exit code `5` as an operation journal failure.
 
+The `--pacing` option controls browser cadence. `standard` is the default; `cautious` adds longer bounded delays; `off` is intended for explicit local testing; `manual` is for an interactive operator and is not silently downgraded for cron. Pacing does not bypass challenges or platform safeguards.
+
 The default for a mutation is a dry-run. Add `--yes` only in a script whose input, account, tab, output path, and desired mutation have already been checked. A dry-run is not a successful publication; its result includes `status: "planned"`.
 
 ## Cron example
@@ -24,6 +26,15 @@ LINKEDIN_DEBUG_PORT=9222
 # The browser profile must already be open and authenticated.
 15 9 * * 1-5 cd /absolute/path/to/linkedin-chatgpt-adjunct && \
   node dist/cli.js post publish --file content/weekday.md --yes --json \
+  >> /absolute/path/to/linkedin-adjunct-cron.jsonl 2>> /absolute/path/to/linkedin-adjunct-cron.err
+```
+
+For scheduled mutations, prefer conservative pacing and a stable idempotency key:
+
+```cron
+15 9 * * 1-5 cd /absolute/path/to/linkedin-chatgpt-adjunct && \
+  LINKEDIN_PACING_PROFILE=cautious node dist/cli.js post publish \
+  --file content/weekday.md --yes --json --idempotency-key weekday-$(date +\%F) \
   >> /absolute/path/to/linkedin-adjunct-cron.jsonl 2>> /absolute/path/to/linkedin-adjunct-cron.err
 ```
 
@@ -42,4 +53,3 @@ result="$(node dist/cli.js profile diff --file examples/profile-patch.md --json)
 printf '%s\n' "$result" | jq -e '.changes | length == 1'
 node dist/cli.js profile apply --file examples/profile-patch.md --field headline --yes --json
 ```
-

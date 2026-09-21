@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { AdjunctError } from "./errors.js";
+import { pacingFromEnvironment, PacingPolicy, type PacingAction } from "./pacing.js";
 import { assertProfileChange } from "./profile.js";
 import type {
   ApplyProfileRequest,
@@ -86,10 +87,11 @@ function clean(value: string | null | undefined): string {
   return value?.replace(/\s+/g, " ").trim() ?? "";
 }
 
-async function clickFirst(page: Page, selectors: string[], label: string): Promise<void> {
+async function clickFirst(page: Page, selectors: string[], label: string, pacing?: PacingPolicy, action: PacingAction = "click"): Promise<void> {
   for (const selector of selectors) {
     const locator = page.locator(selector).first();
     if (await locator.count()) {
+      await pacing?.wait(action);
       await locator.click();
       return;
     }
@@ -97,10 +99,11 @@ async function clickFirst(page: Page, selectors: string[], label: string): Promi
   throw new AdjunctError(`LinkedIn ${label} was not found in the rendered page.`, { code: "UNSUPPORTED_CONTROL" });
 }
 
-async function fillFirst(page: Page, selectors: string[], value: string, label: string): Promise<void> {
+async function fillFirst(page: Page, selectors: string[], value: string, label: string, pacing?: PacingPolicy): Promise<void> {
   for (const selector of selectors) {
     const locator = page.locator(selector).first();
     if (await locator.count()) {
+      await pacing?.wait("fill");
       await locator.fill(value);
       return;
     }
@@ -108,9 +111,12 @@ async function fillFirst(page: Page, selectors: string[], value: string, label: 
   throw new AdjunctError(`LinkedIn ${label} editor was not found in the rendered page.`, { code: "UNSUPPORTED_CONTROL" });
 }
 
-async function dismissBlockingDialogs(page: Page): Promise<void> {
+async function dismissBlockingDialogs(page: Page, pacing?: PacingPolicy): Promise<void> {
   const dismiss = page.locator("dialog[open] button[aria-label='Dismiss']").first();
-  for (let attempt = 0; attempt < 3 && await dismiss.count(); attempt += 1) await dismiss.click();
+  for (let attempt = 0; attempt < 3 && await dismiss.count(); attempt += 1) {
+    await pacing?.wait("click");
+    await dismiss.click();
+  }
 }
 
 async function assertAuthenticated(page: Page): Promise<void> {
@@ -190,6 +196,7 @@ export interface CdpBrowserProviderOptions {
   debugPort: number;
   tabId?: string;
   navigationTimeoutMs?: number;
+  pacing?: PacingPolicy;
 }
 
 export class CdpBrowserProvider implements BrowserProvider {
@@ -198,11 +205,13 @@ export class CdpBrowserProvider implements BrowserProvider {
   private readonly debugPort: number;
   private readonly defaultTabId?: string;
   private readonly navigationTimeoutMs: number;
+  private readonly pacing: PacingPolicy;
 
   constructor(options: CdpBrowserProviderOptions) {
     this.debugPort = options.debugPort;
     this.defaultTabId = options.tabId;
     this.navigationTimeoutMs = options.navigationTimeoutMs ?? 15_000;
+    this.pacing = options.pacing ?? pacingFromEnvironment();
   }
 
   async listTabs(): Promise<BrowserTab[]> {
@@ -218,6 +227,7 @@ export class CdpBrowserProvider implements BrowserProvider {
   }
 
   async reviewPage(input: ReviewPageRequest): Promise<PageReview> {
+    await this.pacing.wait("inspect");
     const page = await this.selectLinkedInPage(input.tabId);
     await assertAuthenticated(page);
     const maxChars = Math.min(Math.max(input.maxChars ?? 12_000, 1), MAX_REVIEW_CHARS);
@@ -269,9 +279,11 @@ export class CdpBrowserProvider implements BrowserProvider {
   }
 
   async inspectProfile(input: InspectProfileRequest): Promise<ProfileSnapshot> {
+    await this.pacing.wait("inspect");
     const page = await this.selectLinkedInPage(input.tabId);
     await assertAuthenticated(page);
     if (!/^https:\/\/www\.linkedin\.com\/in\//i.test(page.url())) {
+      await this.pacing.wait("navigate");
       await page.goto(PROFILE_URL, { waitUntil: "domcontentloaded", timeout: this.navigationTimeoutMs });
     }
     await assertAuthenticated(page);
@@ -280,15 +292,17 @@ export class CdpBrowserProvider implements BrowserProvider {
 
   async applyProfileChange(input: ApplyProfileRequest): Promise<ProfileApplyReceipt> {
     assertProfileChange(input.change);
+    await this.pacing.wait("inspect");
     const page = await this.selectLinkedInPage(input.tabId);
     await assertAuthenticated(page);
     const change = input.change;
 
     if (change.operation === "update" && change.field && change.after !== undefined) {
       const config = EDIT_CONFIG[change.field];
+      await this.pacing.wait("navigate");
       await page.goto(`${PROFILE_URL}${config.path}`, { waitUntil: "domcontentloaded", timeout: this.navigationTimeoutMs });
-      await fillFirst(page, config.selectors, change.after, `${change.field} profile field`);
-      await clickFirst(page, SAVE_SELECTORS, "Save button");
+      await fillFirst(page, config.selectors, change.after, `${change.field} profile field`, this.pacing);
+      await clickFirst(page, SAVE_SELECTORS, "Save button", this.pacing, "submit");
       const observed = (await visibleProfileFromPage(page)).fields[change.field] ?? "";
       if (observed !== change.after) throw new AdjunctError(`LinkedIn did not verify the updated ${change.field} value.`, { code: "VERIFICATION_FAILED" });
       return { change, verified: true, observed };
@@ -296,8 +310,9 @@ export class CdpBrowserProvider implements BrowserProvider {
 
     if (change.operation === "add" && change.kind && change.fields) {
       const config = ENTRY_CONFIG[change.kind];
+      await this.pacing.wait("navigate");
       await page.goto(`${PROFILE_URL}${config.path}`, { waitUntil: "domcontentloaded", timeout: this.navigationTimeoutMs });
-      await clickFirst(page, config.addSelectors, `Add ${change.kind} button`);
+      await clickFirst(page, config.addSelectors, `Add ${change.kind} button`, this.pacing);
       for (const [field, value] of Object.entries(change.fields)) {
         if (!/^[a-z][a-z0-9_-]*$/i.test(field)) throw new AdjunctError(`Unsupported profile field name: ${field}`, { code: "INVALID_INPUT" });
         const key = field.replace(/[-_]/g, " ");
@@ -306,9 +321,9 @@ export class CdpBrowserProvider implements BrowserProvider {
           `textarea[aria-label*='${key}' i]`,
           `input[name*='${field}' i]`,
           `textarea[name*='${field}' i]`,
-        ], value, `${change.kind} ${field}`);
+        ], value, `${change.kind} ${field}`, this.pacing);
       }
-      await clickFirst(page, SAVE_SELECTORS, "Save button");
+      await clickFirst(page, SAVE_SELECTORS, "Save button", this.pacing, "submit");
       const body = await page.locator("main").innerText({ timeout: this.navigationTimeoutMs });
       const verified = Object.values(change.fields).every((value) => body.includes(value));
       if (!verified) throw new AdjunctError(`LinkedIn did not verify the added ${change.kind}.`, { code: "VERIFICATION_FAILED" });
@@ -317,7 +332,9 @@ export class CdpBrowserProvider implements BrowserProvider {
 
     if (change.operation === "remove" && change.kind && change.id) {
       const config = ENTRY_CONFIG[change.kind];
+      await this.pacing.wait("navigate");
       await page.goto(`${PROFILE_URL}${config.path}`, { waitUntil: "domcontentloaded", timeout: this.navigationTimeoutMs });
+      await this.pacing.wait("click");
       const clicked = await page.evaluate((entryId) => {
         const row = Array.from(document.querySelectorAll<HTMLElement>("[data-urn]")).find((candidate) => candidate.getAttribute("data-urn") === entryId);
         const button = row?.querySelector<HTMLElement>("button[aria-label*='Delete' i], button[aria-label*='Remove' i]");
@@ -325,7 +342,7 @@ export class CdpBrowserProvider implements BrowserProvider {
         return Boolean(button);
       }, change.id);
       if (!clicked) throw new AdjunctError(`LinkedIn profile ${change.kind} entry '${change.id}' was not found.`, { code: "UNSUPPORTED_CONTROL" });
-      await clickFirst(page, SAVE_SELECTORS, "Save button");
+      await clickFirst(page, SAVE_SELECTORS, "Save button", this.pacing, "submit");
       const remaining = await page.evaluate((entryId) => Array.from(document.querySelectorAll("[data-urn]")).some((candidate) => candidate.getAttribute("data-urn") === entryId), change.id);
       if (remaining) throw new AdjunctError(`LinkedIn did not verify removal of ${change.kind} '${change.id}'.`, { code: "VERIFICATION_FAILED" });
       return { change, verified: true };
@@ -336,12 +353,16 @@ export class CdpBrowserProvider implements BrowserProvider {
 
   async publishPost(input: PublishPostRequest): Promise<PublishReceipt> {
     if (input.draft.draft) throw new AdjunctError("The post is marked Draft and will not be published.", { code: "INVALID_INPUT" });
+    await this.pacing.wait("inspect");
     const page = await this.selectLinkedInPage(input.tabId);
     await assertAuthenticated(page);
-    if (!page.url().includes("linkedin.com/feed")) await page.goto(LINKEDIN_FEED_URL, { waitUntil: "domcontentloaded", timeout: this.navigationTimeoutMs });
+    if (!page.url().includes("linkedin.com/feed")) {
+      await this.pacing.wait("navigate");
+      await page.goto(LINKEDIN_FEED_URL, { waitUntil: "domcontentloaded", timeout: this.navigationTimeoutMs });
+    }
     await assertAuthenticated(page);
-    await dismissBlockingDialogs(page);
-    await clickFirst(page, COMPOSER_SELECTORS, "post composer");
+    await dismissBlockingDialogs(page, this.pacing);
+    await clickFirst(page, COMPOSER_SELECTORS, "post composer", this.pacing);
     let editorSelector: string | undefined;
     for (const selector of EDITOR_SELECTORS) {
       try {
@@ -353,9 +374,11 @@ export class CdpBrowserProvider implements BrowserProvider {
       }
     }
     if (!editorSelector) throw new AdjunctError("LinkedIn post editor was not found in the rendered page.", { code: "UNSUPPORTED_CONTROL" });
+    await this.pacing.wait("click");
     await page.locator(editorSelector).click();
+    await this.pacing.wait("fill");
     await page.keyboard.insertText(input.draft.content);
-    await clickFirst(page, SUBMIT_SELECTORS, "post button");
+    await clickFirst(page, SUBMIT_SELECTORS, "post button", this.pacing, "submit");
     await page.waitForSelector("div[role='dialog']", { state: "hidden", timeout: this.navigationTimeoutMs });
     return {
       verified: true,
