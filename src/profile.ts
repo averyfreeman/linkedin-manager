@@ -1,5 +1,5 @@
-import matter from "gray-matter";
 import { AdjunctError } from "./errors.js";
+import { parseMarkdownDocument } from "./markdown-document.js";
 import type {
   ProfileChange,
   ProfileCollectionKind,
@@ -47,7 +47,7 @@ function subsection(text: string, name: "add" | "remove"): string {
 }
 
 export function parseProfileMarkdown(markdown: string): ProfilePatch {
-  const document = matter(markdown);
+  const document = parseMarkdownDocument(markdown);
   const patch: ProfilePatch = {
     profile: typeof document.data.profile === "string" ? document.data.profile : "self",
     set: {},
@@ -141,4 +141,3 @@ export function profileToMarkdown(snapshot: ProfileSnapshot): string {
   }
   return `${lines.join("\n").trim()}\n`;
 }
-

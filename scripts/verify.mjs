@@ -18,7 +18,7 @@ for (const [command, args] of commands) {
 }
 
 const manifest = JSON.parse(await readFile(path.join(root, "plugins/linkedin-chatgpt-adjunct/.codex-plugin/plugin.json"), "utf8"));
-if (manifest.name !== "linkedin-chatgpt-adjunct" || manifest.version !== "0.2.0") throw new Error("Plugin manifest metadata is inconsistent.");
+if (manifest.name !== "linkedin-chatgpt-adjunct" || manifest.version !== "0.2.1") throw new Error("Plugin manifest metadata is inconsistent.");
 if (manifest.mcpServers !== "./.mcp.json" || manifest.skills !== "./skills/") throw new Error("Plugin manifest paths are inconsistent.");
 
 const mcp = JSON.parse(await readFile(path.join(root, "plugins/linkedin-chatgpt-adjunct/.mcp.json"), "utf8"));

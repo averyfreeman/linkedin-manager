@@ -1,6 +1,6 @@
-import matter from "gray-matter";
 import { createHash } from "node:crypto";
 import { AdjunctError } from "./errors.js";
+import { parseMarkdownDocument } from "./markdown-document.js";
 import type { PostDraft } from "./types.js";
 
 export const LINKEDIN_MAX_POST_LENGTH = 3_000;
@@ -47,8 +47,8 @@ export function renderPostContent(markdown: string, metadata: Record<string, unk
 }
 
 export function parsePostMarkdown(markdown: string, sourcePath?: string): PostDraft {
-  const document = matter(markdown);
-  const metadata = document.data as Record<string, unknown>;
+  const document = parseMarkdownDocument(markdown);
+  const metadata = document.data;
   const content = renderPostContent(document.content, metadata);
   if (!content) throw new AdjunctError("Cannot publish an empty LinkedIn post.", { code: "INVALID_INPUT" });
   if (content.length > LINKEDIN_MAX_POST_LENGTH) {

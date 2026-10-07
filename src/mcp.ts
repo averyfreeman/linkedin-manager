@@ -58,7 +58,7 @@ async function safeTool<T>(action: () => Promise<T> | T): Promise<ReturnType<typ
 }
 
 export function createMcpServer(service: LinkedInAdjunct): McpServer {
-  const server = new McpServer({ name: "linkedin-chatgpt-adjunct", version: "0.2.0" });
+  const server = new McpServer({ name: "linkedin-chatgpt-adjunct", version: "0.2.1" });
 
   server.tool("list_linkedin_tabs", MCP_TOOL_DESCRIPTIONS.list_linkedin_tabs, {}, async () => safeTool(() => service.listTabs()));
 

@@ -1,7 +1,7 @@
 {
   "id": "linkedin-chatgpt-adjunct",
   "name": "linkedin-chatgpt-adjunct",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A safety-gated CLI and MCP adjunct for user-approved LinkedIn work through an authenticated visible browser tab.",
   "author": {
     "name": "Avery Freeman"

@@ -1,6 +1,6 @@
 {
   "name": "linkedin-chatgpt-adjunct",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A local CLI and stdio MCP adjunct for user-approved LinkedIn work in an authenticated browser tab.",
   "private": true,
   "type": "module",
@@ -25,10 +25,10 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@modelcontextprotocol/sdk": "~1.32.1",
     "commander": "^15.0.0",
-    "gray-matter": "^4.0.3",
     "playwright-core": "^1.63.0",
+    "yaml": "~2.9.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
