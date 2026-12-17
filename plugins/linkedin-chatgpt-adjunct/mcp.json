@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "linkedin-adjunct-local": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/launch-local-mcp"
+      ],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "LINKEDIN_PACING_PROFILE": "standard"
+      }
+    }
+  }
+}

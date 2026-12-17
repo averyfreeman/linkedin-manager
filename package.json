@@ -1,6 +1,6 @@
 {
   "name": "linkedin-chatgpt-adjunct",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A local CLI and stdio MCP adjunct for user-approved LinkedIn work in an authenticated browser tab.",
   "private": true,
   "type": "module",

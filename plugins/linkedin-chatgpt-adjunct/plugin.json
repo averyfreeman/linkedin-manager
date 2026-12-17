@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "linkedin-chatgpt-adjunct",
+  "version": "0.2.2",
+  "description": "A safety-gated CLI and MCP adjunct for user-approved LinkedIn work through an authenticated visible browser tab.",
+  "author": {
+    "name": "Avery Freeman"
+  },
+  "homepage": "https://github.com/averyfreeman/linkedin-chatgpt-adjunct",
+  "repository": "https://github.com/averyfreeman/linkedin-chatgpt-adjunct",
+  "license": "ISC",
+  "keywords": [
+    "linkedin",
+    "mcp",
+    "browser",
+    "cli",
+    "automation"
+  ]
+}
