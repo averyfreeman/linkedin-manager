@@ -1,5 +1,7 @@
 # LinkedIn Management (`linkedin-manager`)
 
+![LinkedIn Management hero](assets/hero.png)
+
 Safety-gated, local CLI and stdio MCP tooling (`v0.3.0`) for user-approved LinkedIn work through an already-authenticated visible browser tab, built for **Hermes Agent**, **Pi Coder (`pi`)**, **OpenAI Codex CLI (`codex`)**, and **Antigravity CLI (`agy`)**.
 
 ## Supported Harnesses
