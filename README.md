@@ -1,8 +1,17 @@
-# LinkedIn ChatGPT Adjunct
+# LinkedIn Management (`linkedin-manager`)
 
-Local, automation-friendly tooling for user-approved LinkedIn work through an already-authenticated browser tab.
+Safety-gated, local CLI and stdio MCP tooling (`v0.3.0`) for user-approved LinkedIn work through an already-authenticated visible browser tab, built for **Hermes Agent**, **Pi Coder (`pi`)**, **OpenAI Codex CLI (`codex`)**, and **Antigravity CLI (`agy`)**.
 
-This repository is a new sibling project based on the existing `devtools-mcp-linkedin-post` CLI. It keeps a complete command-line surface and adds a local stdio MCP server so an MCP-capable ChatGPT Desktop workflow can invoke the same application services.
+## Supported Harnesses
+
+| Priority | Harness | Installation |
+| :--- | :--- | :--- |
+| **1** | **Hermes Agent** | Symlink `~/.hermes/plugins/linkedin-manager -> $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct` and run `hermes plugins enable linkedin-manager` (native Agent Plugins v1 `plugin.json` + `mcp.json`) |
+| **2** | **Pi Coder (`pi`)** | `pi install $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct` + `pi mcp add linkedin-manager --cwd "$HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct" -- bash "$HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct/scripts/launch-local-mcp"` |
+| **3** | **Codex CLI (`codex`)** | Register via [Governor](https://github.com/averyfreeman/plugin-governor) or `codex plugin marketplace add` |
+| **4** | **Antigravity CLI (`agy`)** | Symlink `~/.gemini/config/plugins/linkedin-manager -> $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct` and run `agy plugin enable linkedin-manager` |
+
+Released under the [MIT License](LICENSE) (Copyright (c) 2026 Avery Freeman).
 
 ## What this is
 

@@ -1,7 +1,28 @@
 {
-  "name": "linkedin-chatgpt-adjunct",
-  "version": "0.2.2",
-  "description": "A local CLI and stdio MCP adjunct for user-approved LinkedIn work in an authenticated browser tab.",
+  "name": "linkedin-manager",
+  "version": "0.3.0",
+  "description": "LinkedIn Management: safety-gated local CLI and stdio MCP server for user-approved LinkedIn work in an authenticated browser tab.",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "hermes-plugin",
+    "agent-plugins",
+    "linkedin",
+    "mcp"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "pi": {
+    "skills": ["./skills"],
+    "extensions": ["./extensions/linkedin-manager-pi.ts"]
+  },
   "private": true,
   "type": "module",
   "main": "./dist/index.js",

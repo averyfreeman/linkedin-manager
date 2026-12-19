@@ -1,14 +1,15 @@
 {
-  "id": "linkedin-chatgpt-adjunct",
-  "name": "linkedin-chatgpt-adjunct",
-  "version": "0.2.2",
-  "description": "A safety-gated CLI and MCP adjunct for user-approved LinkedIn work through an authenticated visible browser tab.",
+  "id": "linkedin-manager",
+  "name": "linkedin-manager",
+  "version": "0.3.0",
+  "description": "LinkedIn Management: safety-gated CLI and MCP tooling for user-approved LinkedIn work through an authenticated visible browser tab.",
   "author": {
-    "name": "Avery Freeman"
+    "name": "Avery Freeman",
+    "url": "https://github.com/averyfreeman"
   },
-  "repository": "https://github.com/averyfreeman/linkedin-chatgpt-adjunct",
-  "homepage": "https://github.com/averyfreeman/linkedin-chatgpt-adjunct",
-  "license": "ISC",
+  "repository": "https://github.com/averyfreeman/linkedin-manager",
+  "homepage": "https://github.com/averyfreeman/linkedin-manager",
+  "license": "MIT",
   "keywords": [
     "linkedin",
     "mcp",
@@ -20,7 +21,7 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "LinkedIn ChatGPT Adjunct",
+    "displayName": "LinkedIn Management",
     "shortDescription": "Review and update LinkedIn through an authenticated visible tab.",
     "longDescription": "Provides a scriptable CLI and MCP tools for bounded LinkedIn review, profile changes, and post publication with dry runs, confirmations, idempotency, journaling, lifecycle verification, and human-paced browser actions.",
     "developerName": "Avery Freeman",
