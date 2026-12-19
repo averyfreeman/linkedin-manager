@@ -2,8 +2,8 @@
   "mcpServers": {
     "linkedin-adjunct": {
       "command": "node",
-      "args": ["/absolute/path/to/linkedin-chatgpt-adjunct/dist/mcp.js"],
-      "cwd": "/absolute/path/to/linkedin-chatgpt-adjunct",
+      "args": ["/absolute/path/to/linkedin-manager/dist/mcp.js"],
+      "cwd": "/absolute/path/to/linkedin-manager",
       "env": {
         "LINKEDIN_DEBUG_PORT": "9222",
         "LINKEDIN_ADJUNCT_JOURNAL": "/absolute/path/to/linkedin-adjunct-operations.jsonl"

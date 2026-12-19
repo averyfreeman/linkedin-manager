@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "linkedin-chatgpt-adjunct",
+      "name": "linkedin-manager",
       "source": {
         "source": "local",
-        "path": "./plugins/linkedin-chatgpt-adjunct"
+        "path": "./plugins/linkedin-manager"
       },
       "policy": {
         "installation": "AVAILABLE",

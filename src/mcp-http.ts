@@ -74,7 +74,7 @@ export async function startHttpMcpServer(options: HttpMcpOptions = {}): Promise<
   const handleRequest = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const pathname = requestPath(request);
     if (pathname === "/healthz" && request.method === "GET") {
-      jsonResponse(response, 200, { ok: true, service: "linkedin-chatgpt-adjunct", transport: "streamable-http" });
+      jsonResponse(response, 200, { ok: true, service: "linkedin-manager", transport: "streamable-http" });
       return;
     }
     if (pathname !== "/mcp") {

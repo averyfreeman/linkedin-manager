@@ -24,7 +24,7 @@ PATH=/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin
 LINKEDIN_DEBUG_PORT=9222
 
 # The browser profile must already be open and authenticated.
-15 9 * * 1-5 cd /absolute/path/to/linkedin-chatgpt-adjunct && \
+15 9 * * 1-5 cd /absolute/path/to/linkedin-manager && \
   node dist/cli.js post publish --file content/weekday.md --yes --json \
   >> /absolute/path/to/linkedin-adjunct-cron.jsonl 2>> /absolute/path/to/linkedin-adjunct-cron.err
 ```
@@ -32,7 +32,7 @@ LINKEDIN_DEBUG_PORT=9222
 For scheduled mutations, prefer conservative pacing and a stable idempotency key:
 
 ```cron
-15 9 * * 1-5 cd /absolute/path/to/linkedin-chatgpt-adjunct && \
+15 9 * * 1-5 cd /absolute/path/to/linkedin-manager && \
   LINKEDIN_PACING_PROFILE=cautious node dist/cli.js post publish \
   --file content/weekday.md --yes --json --idempotency-key weekday-$(date +\%F) \
   >> /absolute/path/to/linkedin-adjunct-cron.jsonl 2>> /absolute/path/to/linkedin-adjunct-cron.err

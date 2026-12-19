@@ -8,10 +8,10 @@ Safety-gated, local CLI and stdio MCP tooling (`v0.3.0`) for user-approved Linke
 
 | Priority | Harness | Installation |
 | :--- | :--- | :--- |
-| **1** | **Hermes Agent** | Symlink `~/.hermes/plugins/linkedin-manager -> $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct` and run `hermes plugins enable linkedin-manager` (native Agent Plugins v1 `plugin.json` + `mcp.json`) |
-| **2** | **Pi Coder (`pi`)** | `pi install $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct` + `pi mcp add linkedin-manager --cwd "$HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct" -- bash "$HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct/scripts/launch-local-mcp"` |
+| **1** | **Hermes Agent** | Symlink `~/.hermes/plugins/linkedin-manager -> $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-manager` and run `hermes plugins enable linkedin-manager` (native Agent Plugins v1 `plugin.json` + `mcp.json`) |
+| **2** | **Pi Coder (`pi`)** | `pi install $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-manager` + `pi mcp add linkedin-manager --cwd "$HOME/.agents/plugins/linkedin-manager/plugins/linkedin-manager" -- bash "$HOME/.agents/plugins/linkedin-manager/plugins/linkedin-manager/scripts/launch-local-mcp"` |
 | **3** | **Codex CLI (`codex`)** | Register via [Governor](https://github.com/averyfreeman/plugin-governor) or `codex plugin marketplace add` |
-| **4** | **Antigravity CLI (`agy`)** | Symlink `~/.gemini/config/plugins/linkedin-manager -> $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-chatgpt-adjunct` and run `agy plugin enable linkedin-manager` |
+| **4** | **Antigravity CLI (`agy`)** | Symlink `~/.gemini/config/plugins/linkedin-manager -> $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-manager` and run `agy plugin enable linkedin-manager` |
 
 Released under the [MIT License](LICENSE) (Copyright (c) 2026 Avery Freeman).
 
@@ -113,7 +113,7 @@ npm run mcp
 
 Configure the local MCP client using an absolute path; a generic configuration shape is provided in [`config/mcp.local.example.json`](./config/mcp.local.example.json). ChatGPT Desktop configuration and browser-session limitations are documented in [`docs/chatgpt-desktop.md`](./docs/chatgpt-desktop.md).
 
-The generated plugin is in [`plugins/linkedin-chatgpt-adjunct`](./plugins/linkedin-chatgpt-adjunct), with a repo-local private marketplace at [`.agents/plugins/marketplace.json`](./.agents/plugins/marketplace.json). Register that marketplace with the Codex plugin UI or CLI, then install `linkedin-chatgpt-adjunct` after building the repository. The plugin intentionally advertises local stdio, because that is the transport that can safely reach the user-owned CDP session.
+The generated plugin is in [`plugins/linkedin-manager`](./plugins/linkedin-manager), with a repo-local private marketplace at [`.agents/plugins/marketplace.json`](./.agents/plugins/marketplace.json). Register that marketplace with the Codex plugin UI or CLI, then install `linkedin-manager` after building the repository. The plugin intentionally advertises local stdio, because that is the transport that can safely reach the user-owned CDP session.
 
 For an operator-managed deployment, run `npm run build && npm run mcp:http`. It serves Streamable HTTP at `/mcp` and health at `/healthz`. Keep it loopback-only unless `MCP_AUTH_TOKEN`, TLS certificates, and an explicit remote browser provider are configured. See [`config/mcp.https.example.json`](./config/mcp.https.example.json).
 

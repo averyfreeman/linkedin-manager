@@ -6,7 +6,7 @@ This project exposes a local stdio MCP server. A local MCP-capable client starts
 
 The generic client configuration shape is in [`config/mcp.local.example.json`](../config/mcp.local.example.json). The exact settings location and supported connection types are controlled by the ChatGPT Desktop version, account, and workspace policy; use the current client documentation when registering a local MCP server.
 
-The repository also contains a Codex/OpenAI plugin package under [`plugins/linkedin-chatgpt-adjunct`](../plugins/linkedin-chatgpt-adjunct). Its private marketplace entry installs the same local stdio server and the operating skill that enforces review, confirmation, idempotency, pacing, and prompt-injection boundaries.
+The repository also contains a Codex/OpenAI plugin package under [`plugins/linkedin-manager`](../plugins/linkedin-manager). Its private marketplace entry installs the same local stdio server and the operating skill that enforces review, confirmation, idempotency, pacing, and prompt-injection boundaries.
 
 For deployments that can safely host a remote browser provider, `linkedin-adjunct-mcp-http` exposes Streamable HTTP at `/mcp`, with `/healthz` for liveness. Use [`config/mcp.https.example.json`](../config/mcp.https.example.json) as a shape reference. Do not point a public client at a process that only has access to local CDP; non-loopback local-CDP mode is rejected.
 
