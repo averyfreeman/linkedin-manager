@@ -2,7 +2,7 @@
 
 ![LinkedIn Management hero](assets/hero.png)
 
-Safety-gated, local CLI and stdio MCP tooling (`v0.3.0`) for user-approved LinkedIn work through an already-authenticated visible browser tab, built for **Hermes Agent**, **Pi Coder (`pi`)**, **OpenAI Codex CLI (`codex`)**, and **Antigravity CLI (`agy`)**.
+Safety-gated, local CLI and stdio MCP tooling (`v0.3.1`) for user-approved LinkedIn work through an already-authenticated visible browser tab, built for **Hermes Agent**, **Pi Coder (`pi`)**, **OpenAI Codex CLI (`codex`)**, and **Antigravity CLI (`agy`)**.
 
 ## Supported Harnesses
 
@@ -60,42 +60,42 @@ Use a dedicated Chrome profile and explicitly opt into a local debugging port:
 Sign in to LinkedIn in that profile, leave the intended LinkedIn tab open, then install the project:
 
 ```sh
-npm install
-npm run build
+pnpm install
+pnpm run build
 ```
 
 The project uses `playwright-core`, so it connects to an already-running Chrome and does not download a second browser.
 
 ## CLI examples
 
-All commands are available through `npm run dev -- ...` during development or `dist/cli.js` after building. Add `--json` for machine-readable output.
+All commands are available through `pnpm run dev -- ...` during development or `dist/cli.js` after building. Add `--json` for machine-readable output.
 
 ```sh
 # Discover the browser tabs the local provider can see.
-npm run dev -- session tabs --json
+pnpm run dev -- session tabs --json
 
 # Review the current visible LinkedIn page without mutating it.
-npm run dev -- page review --max-chars 12000
+pnpm run dev -- page review --max-chars 12000
 
 # Export a bounded review artifact after an explicit confirmation.
-npm run dev -- page download --output ./downloads/linkedin-page.txt --yes
+pnpm run dev -- page download --output ./downloads/linkedin-page.txt --yes
 
 # Capture the member profile.
-npm run dev -- profile inspect --format json --output ./profile.json
-npm run dev -- profile inspect --format markdown --output ./profile.md
+pnpm run dev -- profile inspect --format json --output ./profile.json
+pnpm run dev -- profile inspect --format markdown --output ./profile.md
 
 # Compare a patch before applying anything.
-npm run dev -- profile diff --file ./examples/profile-patch.md --json
+pnpm run dev -- profile diff --file ./examples/profile-patch.md --json
 
 # Apply exactly one selected change. Without --yes this remains a dry-run.
-npm run dev -- profile apply --file ./examples/profile-patch.md --field headline --yes
+pnpm run dev -- profile apply --file ./examples/profile-patch.md --field headline --yes
 
 # Preview and publish a post. Publishing requires --yes.
-npm run dev -- post preview --file ./examples/post.md
-npm run dev -- post publish --file ./examples/post.md --yes
+pnpm run dev -- post preview --file ./examples/post.md
+pnpm run dev -- post publish --file ./examples/post.md --yes
 
 # Inspect a recorded operation.
-npm run dev -- operation show OPERATION_ID --json
+pnpm run dev -- operation show OPERATION_ID --json
 ```
 
 Global options include `--debug-port`, `--tab-id`, `--json`, `--yes`, `--dry-run`, and `--journal`. See [the automation guide](./docs/automation.md) for cron-safe patterns and exit codes.
@@ -107,15 +107,15 @@ Pacing is configured with `--pacing off|standard|cautious|manual` or `LINKEDIN_P
 Build and run the local stdio server:
 
 ```sh
-npm run build
-npm run mcp
+pnpm run build
+pnpm run mcp
 ```
 
 Configure the local MCP client using an absolute path; a generic configuration shape is provided in [`config/mcp.local.example.json`](./config/mcp.local.example.json). ChatGPT Desktop configuration and browser-session limitations are documented in [`docs/chatgpt-desktop.md`](./docs/chatgpt-desktop.md).
 
 The generated plugin is in [`plugins/linkedin-manager`](./plugins/linkedin-manager), with a repo-local private marketplace at [`.agents/plugins/marketplace.json`](./.agents/plugins/marketplace.json). Register that marketplace with the Codex plugin UI or CLI, then install `linkedin-manager` after building the repository. The plugin intentionally advertises local stdio, because that is the transport that can safely reach the user-owned CDP session.
 
-For an operator-managed deployment, run `npm run build && npm run mcp:http`. It serves Streamable HTTP at `/mcp` and health at `/healthz`. Keep it loopback-only unless `MCP_AUTH_TOKEN`, TLS certificates, and an explicit remote browser provider are configured. See [`config/mcp.https.example.json`](./config/mcp.https.example.json).
+For an operator-managed deployment, run `pnpm run build && pnpm run mcp:http`. It serves Streamable HTTP at `/mcp` and health at `/healthz`. Keep it loopback-only unless `MCP_AUTH_TOKEN`, TLS certificates, and an explicit remote browser provider are configured. See [`config/mcp.https.example.json`](./config/mcp.https.example.json).
 
 The tools are intentionally intent-level rather than raw browser primitives:
 
@@ -136,11 +136,11 @@ Each mutating tool supports a dry-run path. The server returns human-readable te
 ## Development
 
 ```sh
-npm test
-npm run typecheck
-npm run build
-npm run schema:check
-npm run verify:all
+pnpm test
+pnpm run typecheck
+pnpm run build
+pnpm run schema:check
+pnpm run verify:all
 ```
 
 The tests use an in-memory browser provider. No test needs a live LinkedIn account, a browser cookie, or network access.

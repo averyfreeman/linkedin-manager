@@ -1,7 +1,7 @@
 {
   "id": "linkedin-manager",
   "name": "linkedin-manager",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "LinkedIn Management: safety-gated CLI and MCP tooling for user-approved LinkedIn work through an authenticated visible browser tab.",
   "author": {
     "name": "Avery Freeman",

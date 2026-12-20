@@ -19,7 +19,7 @@ export default function (pi: PiExtensionAPI) {
     description: "Show LinkedIn Management plugin status and MCP setup",
     handler: async (_args, ctx) => {
       ctx.ui.notify(
-        "LinkedIn Management (v0.3.0) active. Register MCP with: pi mcp add linkedin-manager --cwd <plugin-root> -- bash <plugin-root>/scripts/launch-local-mcp",
+        "LinkedIn Management (v0.3.1) active. Register MCP with: pi mcp add linkedin-manager --cwd <plugin-root> -- bash <plugin-root>/scripts/launch-local-mcp",
         "info",
       );
     },

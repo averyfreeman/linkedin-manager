@@ -5,11 +5,11 @@ import process from "node:process";
 
 const root = process.cwd();
 const commands = [
-  ["npm", ["run", "typecheck"]],
-  ["npm", ["test"]],
-  ["npm", ["run", "build"]],
-  ["npm", ["run", "schema:check"]],
-  ["npm", ["audit", "--omit=dev"]],
+  ["pnpm", ["run", "typecheck"]],
+  ["pnpm", ["test"]],
+  ["pnpm", ["run", "build"]],
+  ["pnpm", ["run", "schema:check"]],
+  ["pnpm", ["audit", "--prod", "--audit-level=low"]],
 ];
 
 for (const [command, args] of commands) {

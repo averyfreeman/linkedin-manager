@@ -17,5 +17,5 @@ Package the existing LinkedIn browser adjunct as a private repo-local OpenAI/Cod
 ## Verification
 
 ```sh
-npm run verify:all
+pnpm run verify:all
 ```

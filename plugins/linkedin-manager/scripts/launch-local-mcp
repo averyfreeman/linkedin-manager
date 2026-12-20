@@ -2,10 +2,15 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PLUGIN_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)"
 
+if [[ -f "$PLUGIN_ROOT/dist/mcp.js" ]]; then
+  exec node "$PLUGIN_ROOT/dist/mcp.js"
+fi
+
 if [[ ! -f "$REPO_ROOT/dist/mcp.js" ]]; then
-  printf '%s\n' "linkedin-adjunct: dist/mcp.js is missing; run npm run build in the repository first." >&2
+  printf '%s\n' "linkedin-adjunct: dist/mcp.js is missing; run pnpm run build in the repository first." >&2
   exit 1
 fi
 

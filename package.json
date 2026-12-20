@@ -1,6 +1,6 @@
 {
   "name": "linkedin-manager",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "LinkedIn Management: safety-gated local CLI and stdio MCP server for user-approved LinkedIn work in an authenticated browser tab.",
   "license": "MIT",
   "keywords": [
@@ -46,15 +46,15 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "~1.32.1",
-    "commander": "^15.0.0",
-    "playwright-core": "^1.63.0",
+    "@modelcontextprotocol/sdk": "~1.32.2",
+    "commander": "^15.1.0",
+    "playwright-core": "^1.66.0",
     "yaml": "~2.9.1",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.2",
-    "tsx": "^4.23.15",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }
 }
