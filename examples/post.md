@@ -1,5 +1,5 @@
 ---
-Title: A dependable browser adjunct
+Title: A dependable LinkedIn management workflow
 Tags: ["@automation", "@typescript"]
 Categories: ["#developer-tools"]
 ---

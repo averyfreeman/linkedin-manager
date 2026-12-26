@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { AdjunctError } from "./errors.js";
+import { ManagerError } from "./errors.js";
 import { parseMarkdownDocument } from "./markdown-document.js";
 import type { PostDraft } from "./types.js";
 
@@ -50,9 +50,9 @@ export function parsePostMarkdown(markdown: string, sourcePath?: string): PostDr
   const document = parseMarkdownDocument(markdown);
   const metadata = document.data;
   const content = renderPostContent(document.content, metadata);
-  if (!content) throw new AdjunctError("Cannot publish an empty LinkedIn post.", { code: "INVALID_INPUT" });
+  if (!content) throw new ManagerError("Cannot publish an empty LinkedIn post.", { code: "INVALID_INPUT" });
   if (content.length > LINKEDIN_MAX_POST_LENGTH) {
-    throw new AdjunctError(`LinkedIn posts are limited to ${LINKEDIN_MAX_POST_LENGTH.toLocaleString("en-US")} characters; received ${content.length.toLocaleString("en-US")}.`, {
+    throw new ManagerError(`LinkedIn posts are limited to ${LINKEDIN_MAX_POST_LENGTH.toLocaleString("en-US")} characters; received ${content.length.toLocaleString("en-US")}.`, {
       code: "LIMIT_EXCEEDED",
       details: { limit: LINKEDIN_MAX_POST_LENGTH, received: content.length },
     });

@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { AdjunctError } from "./errors.js";
+import { ManagerError } from "./errors.js";
 import type { OperationError, OperationKind, OperationLifecycleAudit, OperationRecord, OperationStatus } from "./types.js";
 
 export interface OperationJournal {
@@ -33,7 +33,7 @@ export class FileOperationJournal implements OperationJournal {
 
   async finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError, lifecycle?: OperationLifecycleAudit): Promise<OperationRecord> {
     const current = await this.get(id);
-    if (!current) throw new AdjunctError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
+    if (!current) throw new ManagerError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
     let record: OperationRecord = { ...current, status, finishedAt: new Date().toISOString() };
     record = withOptional(record, "result", result);
     record = withOptional(record, "error", error);
@@ -57,7 +57,7 @@ export class FileOperationJournal implements OperationJournal {
       await mkdir(path.dirname(this.filePath), { recursive: true });
       await appendFile(this.filePath, `${JSON.stringify(record)}\n`, "utf8");
     } catch (error) {
-      throw new AdjunctError(`Could not write operation journal '${this.filePath}'.`, { code: "JOURNAL_FAILURE", retryable: true, cause: error });
+      throw new ManagerError(`Could not write operation journal '${this.filePath}'.`, { code: "JOURNAL_FAILURE", retryable: true, cause: error });
     }
   }
 
@@ -66,7 +66,7 @@ export class FileOperationJournal implements OperationJournal {
       const content = await readFile(this.filePath, "utf8").catch((error: NodeJS.ErrnoException) => error.code === "ENOENT" ? "" : Promise.reject(error));
       return content.split("\n").filter(Boolean).map((line) => JSON.parse(line) as OperationRecord);
     } catch (error) {
-      throw new AdjunctError(`Could not read operation journal '${this.filePath}'.`, { code: "JOURNAL_FAILURE", retryable: true, cause: error });
+      throw new ManagerError(`Could not read operation journal '${this.filePath}'.`, { code: "JOURNAL_FAILURE", retryable: true, cause: error });
     }
   }
 }
@@ -89,7 +89,7 @@ export class MemoryOperationJournal implements OperationJournal {
 
   async finish(id: string, status: Exclude<OperationStatus, "running">, result?: unknown, error?: OperationError, lifecycle?: OperationLifecycleAudit): Promise<OperationRecord> {
     const current = this.records.get(id);
-    if (!current) throw new AdjunctError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
+    if (!current) throw new ManagerError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
     const record: OperationRecord = {
       ...current,
       status,

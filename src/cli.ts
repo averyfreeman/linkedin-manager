@@ -3,17 +3,17 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { Command, CommanderError } from "commander";
-import { AdjunctError, toAdjunctError } from "./errors.js";
+import { ManagerError, toManagerError } from "./errors.js";
 import { FileOperationJournal } from "./journal.js";
 import { pacingFromEnvironment, parsePacingProfile, PacingPolicy } from "./pacing.js";
 import { parsePostMarkdown } from "./post.js";
 import { parseProfileMarkdown, profileToMarkdown, selectProfileChange } from "./profile.js";
 import { CdpBrowserProvider } from "./provider.js";
-import { LinkedInAdjunct } from "./service.js";
+import { LinkedInManager } from "./service.js";
 import type { ProfileChange } from "./types.js";
 
 export interface CliRuntime {
-  service?: LinkedInAdjunct;
+  service?: LinkedInManager;
   output?: NodeJS.WritableStream;
   error?: NodeJS.WritableStream;
 }
@@ -56,13 +56,13 @@ function confirmFor(root: RootOptions, commandYes?: boolean): boolean {
 
 async function manualStepPrompt(action: string): Promise<void> {
   if (!process.stdin.isTTY) {
-    throw new AdjunctError(`Manual pacing requires an interactive terminal before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
+    throw new ManagerError(`Manual pacing requires an interactive terminal before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
   }
   const readline = createInterface({ input: process.stdin, output: process.stderr });
   try {
-    const answer = await readline.question(`LinkedIn adjunct step '${action}'. Continue? [y/N] `);
+    const answer = await readline.question(`LinkedIn manager step '${action}'. Continue? [y/N] `);
     if (answer.trim().toLowerCase() !== "y") {
-      throw new AdjunctError(`Manual pacing stopped before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
+      throw new ManagerError(`Manual pacing stopped before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
     }
   } finally {
     readline.close();
@@ -75,7 +75,7 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
   let provider: CdpBrowserProvider | undefined;
 
   const getRoot = (): RootOptions => program.opts() as RootOptions;
-  const getService = (): LinkedInAdjunct => {
+  const getService = (): LinkedInManager => {
     if (service) return service;
     const root = getRoot();
     const profile = parsePacingProfile(root.pacing);
@@ -90,7 +90,7 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
       }),
     });
     const journal = new FileOperationJournal(path.resolve(root.journal));
-    service = new LinkedInAdjunct(provider, journal, {
+    service = new LinkedInManager(provider, journal, {
       ...(root.tabId ? { defaultTabId: root.tabId } : {}),
       defaultMaxChars: Number(root.maxChars),
     });
@@ -98,7 +98,7 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
   };
 
   program
-    .name("linkedin-adjunct")
+    .name("linkedin-manager")
     .description("User-approved LinkedIn work through an authenticated, visible browser tab")
     .version("0.1.0")
     .option("-d, --debug-port <port>", "Chrome CDP port", process.env.LINKEDIN_DEBUG_PORT ?? "9222")
@@ -106,7 +106,7 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
     .option("--json", "Emit compact JSON output", false)
     .option("-y, --yes", "Confirm the requested mutation", false)
     .option("--dry-run", "Force a mutation plan even when --yes is present", false)
-    .option("--journal <path>", "Operation journal path", process.env.LINKEDIN_ADJUNCT_JOURNAL ?? ".linkedin-adjunct/operations.jsonl")
+    .option("--journal <path>", "Operation journal path", process.env.LINKEDIN_MANAGER_JOURNAL ?? ".linkedin-manager/operations.jsonl")
     .option("--max-chars <count>", "Maximum visible page characters", "12000")
     .option("--pacing <profile>", "Action pacing: off, standard, cautious, or manual", process.env.LINKEDIN_PACING_PROFILE ?? pacingFromEnvironment().profile)
     .option("--pacing-min-ms <milliseconds>", "Override the minimum inter-action delay", process.env.LINKEDIN_PACING_MIN_MS)
@@ -170,7 +170,7 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
     .option("--tab-id <id>", "Override the selected tab")
     .action(async (options: { format: string; output?: string; tabId?: string }) => {
       const root = getRoot();
-      if (options.format !== "json" && options.format !== "markdown") throw new AdjunctError("--format must be json or markdown.", { code: "INVALID_INPUT" });
+      if (options.format !== "json" && options.format !== "markdown") throw new ManagerError("--format must be json or markdown.", { code: "INVALID_INPUT" });
       const snapshot = await getService().inspectProfile(tabIdFor(root, options.tabId));
       const rendered = options.format === "markdown" ? profileToMarkdown(snapshot) : JSON.stringify(snapshot, null, 2);
       if (options.output) {
@@ -200,7 +200,7 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
     .option("--tab-id <id>", "Override the selected tab")
     .action(async (options: { file: string; field?: string; changeIndex?: string; yes?: boolean; idempotencyKey?: string; tabId?: string }) => {
       const root = getRoot();
-      if (options.field && options.changeIndex !== undefined) throw new AdjunctError("Use either --field or --change-index, not both.", { code: "INVALID_INPUT" });
+      if (options.field && options.changeIndex !== undefined) throw new ManagerError("Use either --field or --change-index, not both.", { code: "INVALID_INPUT" });
       const patch = parseProfileMarkdown(await readFile(options.file, "utf8"));
       const diff = await getService().diffProfile(patch, tabIdFor(root, options.tabId));
       const selected = selectProfileChange(diff.changes, options.field, options.changeIndex === undefined ? undefined : Number(options.changeIndex));
@@ -264,20 +264,20 @@ export function createProgram(runtime: CliRuntime = {}): { program: Command; dis
 export async function runCli(argv: string[] = process.argv.slice(2), runtime: CliRuntime = {}): Promise<number> {
   const context = createProgram(runtime);
   try {
-    await context.program.parseAsync(["node", "linkedin-adjunct", ...argv]);
+    await context.program.parseAsync(["node", "linkedin-manager", ...argv]);
     return 0;
   } catch (error) {
     if (error instanceof CommanderError) return error.exitCode;
-    const adjunctError = toAdjunctError(error);
+    const managerError = toManagerError(error);
     emitError(runtime, {
       error: {
-        code: adjunctError.code,
-        message: adjunctError.message,
-        retryable: adjunctError.retryable,
-        ...(adjunctError.details ? { details: adjunctError.details } : {}),
+        code: managerError.code,
+        message: managerError.message,
+        retryable: managerError.retryable,
+        ...(managerError.details ? { details: managerError.details } : {}),
       },
     });
-    return adjunctError.exitCode;
+    return managerError.exitCode;
   } finally {
     await context.dispose();
   }

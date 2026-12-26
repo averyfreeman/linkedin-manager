@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { AdjunctError } from "./errors.js";
+import { ManagerError } from "./errors.js";
 import { LifecycleBus } from "./lifecycle.js";
 import { MemoryOperationJournal } from "./journal.js";
 import { parsePostMarkdown } from "./post.js";
 import { MemoryBrowserProvider } from "./provider.js";
-import { LinkedInAdjunct } from "./service.js";
+import { LinkedInManager } from "./service.js";
 
 describe("lifecycle hooks", () => {
   test("before hooks can veto a mutation", async () => {
     const provider = new MemoryBrowserProvider();
     const lifecycle = new LifecycleBus([{
       name: "policy",
-      hook: { before: () => { throw new AdjunctError("blocked", { code: "LIFECYCLE_VETO" }); } },
+      hook: { before: () => { throw new ManagerError("blocked", { code: "LIFECYCLE_VETO" }); } },
     }]);
-    const service = new LinkedInAdjunct(provider, new MemoryOperationJournal(), { lifecycle });
+    const service = new LinkedInManager(provider, new MemoryOperationJournal(), { lifecycle });
     await assert.rejects(
       () => service.publishPost(parsePostMarkdown("blocked"), { confirm: true, dryRun: false }),
       { code: "LIFECYCLE_VETO" },
@@ -28,7 +28,7 @@ describe("lifecycle hooks", () => {
       name: "audit-sink",
       hook: { after: (event) => { if (event.name === "content.publish.verified") throw new Error("sink unavailable"); } },
     }]);
-    const service = new LinkedInAdjunct(provider, new MemoryOperationJournal(), { lifecycle });
+    const service = new LinkedInManager(provider, new MemoryOperationJournal(), { lifecycle });
     const outcome = await service.publishPost(parsePostMarkdown("published"), { confirm: true, dryRun: false });
     assert.equal(outcome.status, "succeeded");
     assert.deepEqual(provider.publishedPosts, ["published"]);

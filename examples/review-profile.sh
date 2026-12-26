@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
 set -eu
 
-project_dir="${LINKEDIN_ADJUNCT_DIR:?Set LINKEDIN_ADJUNCT_DIR to the repository path}"
-output_dir="${1:-.linkedin-adjunct/reviews}"
+project_dir="${LINKEDIN_MANAGER_DIR:?Set LINKEDIN_MANAGER_DIR to the repository path}"
+output_dir="${1:-.linkedin-manager/reviews}"
 
 cd "$project_dir"
 mkdir -p "$output_dir"

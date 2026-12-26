@@ -4,7 +4,7 @@ status: accepted
 
 # Provide bounded pacing and manual step mode
 
-Super-human action cadence can create operational risk and may trigger platform safeguards. The adjunct therefore needs an explicit pacing control that remains useful to cron and shell automation while supporting a human-in-the-loop mode.
+Super-human action cadence can create operational risk and may trigger platform safeguards. The manager therefore needs an explicit pacing control that remains useful to cron and shell automation while supporting a human-in-the-loop mode.
 
 ## Decision
 

@@ -1,8 +1,8 @@
-# LinkedIn ChatGPT Adjunct Plugin
+# LinkedIn Management Plugin
 
 ## Goal
 
-Package the existing LinkedIn browser adjunct as a private repo-local OpenAI/Codex marketplace plugin, add a compliant local-stdio and HTTPS-ready Streamable HTTP MCP path, and extend the runtime with typed lifecycle verification hooks and configurable human-paced/manual browser actions.
+Package the existing LinkedIn management tooling as a private repo-local OpenAI/Codex marketplace plugin, add a compliant local-stdio and HTTPS-ready Streamable HTTP MCP path, and extend the runtime with typed lifecycle verification hooks and configurable human-paced/manual browser actions.
 
 ## Acceptance criteria
 

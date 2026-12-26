@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-project_dir="${LINKEDIN_ADJUNCT_DIR:?Set LINKEDIN_ADJUNCT_DIR to the repository path}"
+project_dir="${LINKEDIN_MANAGER_DIR:?Set LINKEDIN_MANAGER_DIR to the repository path}"
 post_file="${1:?Usage: cron-publish.sh path/to/post.md}"
 
 cd "$project_dir"

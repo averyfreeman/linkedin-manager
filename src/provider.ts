@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
-import { AdjunctError } from "./errors.js";
+import { ManagerError } from "./errors.js";
 import { pacingFromEnvironment, PacingPolicy, type PacingAction } from "./pacing.js";
 import { assertProfileChange } from "./profile.js";
 import type {
@@ -96,7 +96,7 @@ async function clickFirst(page: Page, selectors: string[], label: string, pacing
       return;
     }
   }
-  throw new AdjunctError(`LinkedIn ${label} was not found in the rendered page.`, { code: "UNSUPPORTED_CONTROL" });
+  throw new ManagerError(`LinkedIn ${label} was not found in the rendered page.`, { code: "UNSUPPORTED_CONTROL" });
 }
 
 async function fillFirst(page: Page, selectors: string[], value: string, label: string, pacing?: PacingPolicy): Promise<void> {
@@ -108,7 +108,7 @@ async function fillFirst(page: Page, selectors: string[], value: string, label: 
       return;
     }
   }
-  throw new AdjunctError(`LinkedIn ${label} editor was not found in the rendered page.`, { code: "UNSUPPORTED_CONTROL" });
+  throw new ManagerError(`LinkedIn ${label} editor was not found in the rendered page.`, { code: "UNSUPPORTED_CONTROL" });
 }
 
 async function dismissBlockingDialogs(page: Page, pacing?: PacingPolicy): Promise<void> {
@@ -121,7 +121,7 @@ async function dismissBlockingDialogs(page: Page, pacing?: PacingPolicy): Promis
 
 async function assertAuthenticated(page: Page): Promise<void> {
   if (/linkedin\.com\/(login|signup|checkpoint)\b/i.test(page.url())) {
-    throw new AdjunctError("LinkedIn is not authenticated in the connected Chrome profile.", { code: "AUTHENTICATION_REQUIRED" });
+    throw new ManagerError("LinkedIn is not authenticated in the connected Chrome profile.", { code: "AUTHENTICATION_REQUIRED" });
   }
 }
 
@@ -239,7 +239,7 @@ export class CdpBrowserProvider implements BrowserProvider {
     }).filter((link) => link.text && link.url.startsWith("https://www.linkedin.com/")).slice(0, MAX_REVIEW_LINKS));
     const tabs = await this.listTabs();
     const tab = tabs.find((candidate) => candidate.url === page.url()) ?? tabs[0];
-    if (!tab) throw new AdjunctError("The selected LinkedIn tab disappeared.", { code: "NO_LINKEDIN_TAB", retryable: true });
+    if (!tab) throw new ManagerError("The selected LinkedIn tab disappeared.", { code: "NO_LINKEDIN_TAB", retryable: true });
     return {
       capturedAt: new Date().toISOString(),
       tab,
@@ -304,7 +304,7 @@ export class CdpBrowserProvider implements BrowserProvider {
       await fillFirst(page, config.selectors, change.after, `${change.field} profile field`, this.pacing);
       await clickFirst(page, SAVE_SELECTORS, "Save button", this.pacing, "submit");
       const observed = (await visibleProfileFromPage(page)).fields[change.field] ?? "";
-      if (observed !== change.after) throw new AdjunctError(`LinkedIn did not verify the updated ${change.field} value.`, { code: "VERIFICATION_FAILED" });
+      if (observed !== change.after) throw new ManagerError(`LinkedIn did not verify the updated ${change.field} value.`, { code: "VERIFICATION_FAILED" });
       return { change, verified: true, observed };
     }
 
@@ -314,7 +314,7 @@ export class CdpBrowserProvider implements BrowserProvider {
       await page.goto(`${PROFILE_URL}${config.path}`, { waitUntil: "domcontentloaded", timeout: this.navigationTimeoutMs });
       await clickFirst(page, config.addSelectors, `Add ${change.kind} button`, this.pacing);
       for (const [field, value] of Object.entries(change.fields)) {
-        if (!/^[a-z][a-z0-9_-]*$/i.test(field)) throw new AdjunctError(`Unsupported profile field name: ${field}`, { code: "INVALID_INPUT" });
+        if (!/^[a-z][a-z0-9_-]*$/i.test(field)) throw new ManagerError(`Unsupported profile field name: ${field}`, { code: "INVALID_INPUT" });
         const key = field.replace(/[-_]/g, " ");
         await fillFirst(page, [
           `input[aria-label*='${key}' i]`,
@@ -326,7 +326,7 @@ export class CdpBrowserProvider implements BrowserProvider {
       await clickFirst(page, SAVE_SELECTORS, "Save button", this.pacing, "submit");
       const body = await page.locator("main").innerText({ timeout: this.navigationTimeoutMs });
       const verified = Object.values(change.fields).every((value) => body.includes(value));
-      if (!verified) throw new AdjunctError(`LinkedIn did not verify the added ${change.kind}.`, { code: "VERIFICATION_FAILED" });
+      if (!verified) throw new ManagerError(`LinkedIn did not verify the added ${change.kind}.`, { code: "VERIFICATION_FAILED" });
       return { change, verified: true };
     }
 
@@ -341,18 +341,18 @@ export class CdpBrowserProvider implements BrowserProvider {
         button?.click();
         return Boolean(button);
       }, change.id);
-      if (!clicked) throw new AdjunctError(`LinkedIn profile ${change.kind} entry '${change.id}' was not found.`, { code: "UNSUPPORTED_CONTROL" });
+      if (!clicked) throw new ManagerError(`LinkedIn profile ${change.kind} entry '${change.id}' was not found.`, { code: "UNSUPPORTED_CONTROL" });
       await clickFirst(page, SAVE_SELECTORS, "Save button", this.pacing, "submit");
       const remaining = await page.evaluate((entryId) => Array.from(document.querySelectorAll("[data-urn]")).some((candidate) => candidate.getAttribute("data-urn") === entryId), change.id);
-      if (remaining) throw new AdjunctError(`LinkedIn did not verify removal of ${change.kind} '${change.id}'.`, { code: "VERIFICATION_FAILED" });
+      if (remaining) throw new ManagerError(`LinkedIn did not verify removal of ${change.kind} '${change.id}'.`, { code: "VERIFICATION_FAILED" });
       return { change, verified: true };
     }
 
-    throw new AdjunctError("Invalid or incomplete LinkedIn profile change.", { code: "INVALID_INPUT" });
+    throw new ManagerError("Invalid or incomplete LinkedIn profile change.", { code: "INVALID_INPUT" });
   }
 
   async publishPost(input: PublishPostRequest): Promise<PublishReceipt> {
-    if (input.draft.draft) throw new AdjunctError("The post is marked Draft and will not be published.", { code: "INVALID_INPUT" });
+    if (input.draft.draft) throw new ManagerError("The post is marked Draft and will not be published.", { code: "INVALID_INPUT" });
     await this.pacing.wait("inspect");
     const page = await this.selectLinkedInPage(input.tabId);
     await assertAuthenticated(page);
@@ -373,7 +373,7 @@ export class CdpBrowserProvider implements BrowserProvider {
         // Try the next supported rendered editor shape.
       }
     }
-    if (!editorSelector) throw new AdjunctError("LinkedIn post editor was not found in the rendered page.", { code: "UNSUPPORTED_CONTROL" });
+    if (!editorSelector) throw new ManagerError("LinkedIn post editor was not found in the rendered page.", { code: "UNSUPPORTED_CONTROL" });
     await this.pacing.wait("click");
     await page.locator(editorSelector).click();
     await this.pacing.wait("fill");
@@ -400,8 +400,8 @@ export class CdpBrowserProvider implements BrowserProvider {
       if (!this.context) throw new Error("Chrome has no browser context available.");
       return this.context;
     } catch (error) {
-      if (error instanceof AdjunctError) throw error;
-      throw new AdjunctError(`Could not connect to Chrome CDP on port ${this.debugPort}.`, { code: "BROWSER_FAILURE", retryable: true, cause: error });
+      if (error instanceof ManagerError) throw error;
+      throw new ManagerError(`Could not connect to Chrome CDP on port ${this.debugPort}.`, { code: "BROWSER_FAILURE", retryable: true, cause: error });
     }
   }
 
@@ -413,14 +413,14 @@ export class CdpBrowserProvider implements BrowserProvider {
     if (tabId) {
       const match = /^tab-(\d+)$/.exec(tabId);
       page = match ? pages[Number(match[1])] : pages.find((candidate) => candidate.url() === tabId);
-      if (!page) throw new AdjunctError(`LinkedIn tab '${tabId}' was not found.`, { code: "AMBIGUOUS_TAB" });
+      if (!page) throw new ManagerError(`LinkedIn tab '${tabId}' was not found.`, { code: "AMBIGUOUS_TAB" });
     } else {
       const linkedInPages = pages.filter((candidate) => isLinkedInUrl(candidate.url()));
-      if (linkedInPages.length === 0) throw new AdjunctError("No open LinkedIn tab was found in the connected Chrome session.", { code: "NO_LINKEDIN_TAB", retryable: true });
-      if (linkedInPages.length > 1) throw new AdjunctError("More than one LinkedIn tab is open; pass --tab-id to select one.", { code: "AMBIGUOUS_TAB" });
+      if (linkedInPages.length === 0) throw new ManagerError("No open LinkedIn tab was found in the connected Chrome session.", { code: "NO_LINKEDIN_TAB", retryable: true });
+      if (linkedInPages.length > 1) throw new ManagerError("More than one LinkedIn tab is open; pass --tab-id to select one.", { code: "AMBIGUOUS_TAB" });
       page = linkedInPages[0];
     }
-    if (!page || !isLinkedInUrl(page.url())) throw new AdjunctError("The selected tab is not an HTTPS LinkedIn page.", { code: "INVALID_INPUT" });
+    if (!page || !isLinkedInUrl(page.url())) throw new ManagerError("The selected tab is not an HTTPS LinkedIn page.", { code: "INVALID_INPUT" });
     page.setDefaultTimeout(this.navigationTimeoutMs);
     return page;
   }
@@ -478,7 +478,7 @@ export class MemoryBrowserProvider implements BrowserProvider {
 
   async reviewPage(input: ReviewPageRequest): Promise<PageReview> {
     const tab = input.tabId ? this.tabs.find((candidate) => candidate.id === input.tabId) : this.tabs.find((candidate) => candidate.isLinkedIn);
-    if (!tab) throw new AdjunctError("Memory provider could not find the requested LinkedIn tab.", { code: "NO_LINKEDIN_TAB" });
+    if (!tab) throw new ManagerError("Memory provider could not find the requested LinkedIn tab.", { code: "NO_LINKEDIN_TAB" });
     const maxChars = Math.min(Math.max(input.maxChars ?? 12_000, 1), MAX_REVIEW_CHARS);
     return { ...clone(this.page), tab: clone(tab), text: this.page.text.slice(0, maxChars), truncated: this.page.text.length > maxChars };
   }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { AdjunctError, toAdjunctError } from "./errors.js";
+import { ManagerError, toManagerError } from "./errors.js";
 import { LifecycleBus, type LifecycleEvent, originOf } from "./lifecycle.js";
 import { hashPost } from "./post.js";
 import { assertProfileChange, diffProfile } from "./profile.js";
@@ -37,7 +37,7 @@ export interface PostPreview {
   sourcePath?: string;
 }
 
-function operationError(error: AdjunctError): OperationError {
+function operationError(error: ManagerError): OperationError {
   return { code: error.code, message: error.message, retryable: error.retryable };
 }
 
@@ -70,7 +70,7 @@ type NewOperation = {
   lifecycleFailures: LifecycleHookFailure[];
 };
 
-export class LinkedInAdjunct {
+export class LinkedInManager {
   private readonly defaultTabId?: string;
   private readonly defaultMaxChars: number;
   private readonly lifecycle: LifecycleBus;
@@ -171,7 +171,7 @@ export class LinkedInAdjunct {
   }
 
   async publishPost(draft: PostDraft, confirmation: { confirm: boolean; dryRun: boolean; idempotencyKey?: string; tabId?: string }): Promise<OperationOutcome<PublishReceipt>> {
-    if (draft.draft) throw new AdjunctError("The post is marked Draft and will not be published.", { code: "INVALID_INPUT" });
+    if (draft.draft) throw new ManagerError("The post is marked Draft and will not be published.", { code: "INVALID_INPUT" });
     const operation = await this.startOrReuse("publish_post", { ...summarizeDraft(draft), ...(confirmation.tabId ? { tabId: confirmation.tabId } : {}) }, confirmation.idempotencyKey);
     if (operation.reused) return operation.outcome as OperationOutcome<PublishReceipt>;
 
@@ -198,7 +198,7 @@ export class LinkedInAdjunct {
 
   async getOperation(id: string): Promise<OperationRecord> {
     const operation = await this.journal.get(id);
-    if (!operation) throw new AdjunctError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
+    if (!operation) throw new ManagerError(`Operation '${id}' was not found.`, { code: "OPERATION_NOT_FOUND" });
     return operation;
   }
 
@@ -240,12 +240,12 @@ export class LinkedInAdjunct {
   }
 
   private async fail(operation: OperationRecord, error: unknown, startedFailures: LifecycleHookFailure[] = []): Promise<never> {
-    const adjunctError = toAdjunctError(error);
+    const managerError = toManagerError(error);
     const failureHooks = await this.lifecycle.emitAfter(makeLifecycleEvent("operation.failed", operation, {
-      code: adjunctError.code,
-      retryable: adjunctError.retryable,
+      code: managerError.code,
+      retryable: managerError.retryable,
     }));
-    await this.journal.finish(operation.id, "failed", undefined, operationError(adjunctError), lifecycleAudit([...startedFailures, ...failureHooks]));
-    throw adjunctError;
+    await this.journal.finish(operation.id, "failed", undefined, operationError(managerError), lifecycleAudit([...startedFailures, ...failureHooks]));
+    throw managerError;
   }
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "linkedin-adjunct-local": {
+    "linkedin-manager-local": {
       "type": "stdio",
       "command": "bash",
       "args": [

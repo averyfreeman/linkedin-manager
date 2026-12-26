@@ -10,7 +10,7 @@ if [[ -f "$PLUGIN_ROOT/dist/mcp.js" ]]; then
 fi
 
 if [[ ! -f "$REPO_ROOT/dist/mcp.js" ]]; then
-  printf '%s\n' "linkedin-adjunct: dist/mcp.js is missing; run pnpm run build in the repository first." >&2
+  printf '%s\n' "linkedin-manager: dist/mcp.js is missing; run pnpm run build in the repository first." >&2
   exit 1
 fi
 

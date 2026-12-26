@@ -4,9 +4,9 @@ import { createServer as createHttpsServer } from "node:https";
 import { once } from "node:events";
 import { pathToFileURL } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { AdjunctError, toAdjunctError } from "./errors.js";
+import { ManagerError, toManagerError } from "./errors.js";
 import { createDefaultMcpService, createMcpServer } from "./mcp.js";
-import type { LinkedInAdjunct } from "./service.js";
+import type { LinkedInManager } from "./service.js";
 
 export interface HttpMcpOptions {
   host?: string;
@@ -15,7 +15,7 @@ export interface HttpMcpOptions {
   tlsKeyFile?: string;
   tlsCertFile?: string;
   remoteProviderConfigured?: boolean;
-  service?: LinkedInAdjunct;
+  service?: LinkedInManager;
 }
 
 export interface HttpMcpServerHandle {
@@ -45,8 +45,8 @@ function requestPath(request: IncomingMessage): string {
 }
 
 function errorBody(error: unknown): { error: { code: string; message: string; retryable: boolean } } {
-  const adjunctError = toAdjunctError(error);
-  return { error: { code: adjunctError.code, message: adjunctError.message, retryable: adjunctError.retryable } };
+  const managerError = toManagerError(error);
+  return { error: { code: managerError.code, message: managerError.message, retryable: managerError.retryable } };
 }
 
 export async function startHttpMcpServer(options: HttpMcpOptions = {}): Promise<HttpMcpServerHandle> {
@@ -58,16 +58,16 @@ export async function startHttpMcpServer(options: HttpMcpOptions = {}): Promise<
   const loopback = isLoopback(host);
 
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-    throw new AdjunctError("MCP_HTTP_PORT must be an integer between 1 and 65535.", { code: "INVALID_INPUT" });
+    throw new ManagerError("MCP_HTTP_PORT must be an integer between 1 and 65535.", { code: "INVALID_INPUT" });
   }
   if (!loopback && !authToken) {
-    throw new AdjunctError("A bearer token is required when the MCP HTTP server is not loopback-bound.", { code: "INVALID_INPUT" });
+    throw new ManagerError("A bearer token is required when the MCP HTTP server is not loopback-bound.", { code: "INVALID_INPUT" });
   }
   if (!loopback && (!tlsKeyFile || !tlsCertFile)) {
-    throw new AdjunctError("Non-loopback MCP HTTP requires MCP_TLS_KEY_FILE and MCP_TLS_CERT_FILE for HTTPS.", { code: "INVALID_INPUT" });
+    throw new ManagerError("Non-loopback MCP HTTP requires MCP_TLS_KEY_FILE and MCP_TLS_CERT_FILE for HTTPS.", { code: "INVALID_INPUT" });
   }
   if (!loopback && !options.remoteProviderConfigured) {
-    throw new AdjunctError("A non-loopback MCP server requires an explicit remote browser provider; local CDP is refused.", { code: "REMOTE_PROVIDER_REQUIRED" });
+    throw new ManagerError("A non-loopback MCP server requires an explicit remote browser provider; local CDP is refused.", { code: "REMOTE_PROVIDER_REQUIRED" });
   }
 
   const service = options.service ?? createDefaultMcpService();
@@ -123,7 +123,7 @@ export async function startHttpMcpServer(options: HttpMcpOptions = {}): Promise<
 
 export async function runHttpMcpServer(): Promise<void> {
   const handle = await startHttpMcpServer();
-  process.stderr.write(`linkedin-adjunct MCP listening on ${handle.protocol}://${handle.host}:${handle.port}/mcp\n`);
+  process.stderr.write(`linkedin-manager MCP listening on ${handle.protocol}://${handle.host}:${handle.port}/mcp\n`);
   const shutdown = (): void => {
     void handle.close().finally(() => process.exit(0));
   };
@@ -133,8 +133,8 @@ export async function runHttpMcpServer(): Promise<void> {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runHttpMcpServer().catch((error) => {
-    const adjunctError = toAdjunctError(error);
-    process.stderr.write(`${JSON.stringify({ error: { code: adjunctError.code, message: adjunctError.message } })}\n`);
-    process.exitCode = adjunctError.exitCode;
+    const managerError = toManagerError(error);
+    process.stderr.write(`${JSON.stringify({ error: { code: managerError.code, message: managerError.message } })}\n`);
+    process.exitCode = managerError.exitCode;
   });
 }

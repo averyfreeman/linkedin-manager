@@ -1,4 +1,4 @@
-import { AdjunctError } from "./errors.js";
+import { ManagerError } from "./errors.js";
 import type { LifecycleHookFailure, OperationKind } from "./types.js";
 
 export type LifecycleEventName =
@@ -52,8 +52,8 @@ export class LifecycleBus {
       try {
         await registration.hook.before(event);
       } catch (error) {
-        if (error instanceof AdjunctError && error.code === "LIFECYCLE_VETO") throw error;
-        throw new AdjunctError(`Lifecycle hook '${registration.name}' vetoed ${event.name}.`, {
+        if (error instanceof ManagerError && error.code === "LIFECYCLE_VETO") throw error;
+        throw new ManagerError(`Lifecycle hook '${registration.name}' vetoed ${event.name}.`, {
           code: "LIFECYCLE_VETO",
           details: { hook: registration.name, event: event.name },
           cause: error,

@@ -8,7 +8,7 @@ The generic client configuration shape is in [`config/mcp.local.example.json`](.
 
 The repository also contains a Codex/OpenAI plugin package under [`plugins/linkedin-manager`](../plugins/linkedin-manager). Its private marketplace entry installs the same local stdio server and the operating skill that enforces review, confirmation, idempotency, pacing, and prompt-injection boundaries.
 
-For deployments that can safely host a remote browser provider, `linkedin-adjunct-mcp-http` exposes Streamable HTTP at `/mcp`, with `/healthz` for liveness. Use [`config/mcp.https.example.json`](../config/mcp.https.example.json) as a shape reference. Do not point a public client at a process that only has access to local CDP; non-loopback local-CDP mode is rejected.
+For deployments that can safely host a remote browser provider, `linkedin-manager-mcp-http` exposes Streamable HTTP at `/mcp`, with `/healthz` for liveness. Use [`config/mcp.https.example.json`](../config/mcp.https.example.json) as a shape reference. Do not point a public client at a process that only has access to local CDP; non-loopback local-CDP mode is rejected.
 
 ## Existing Chrome session
 
@@ -17,7 +17,7 @@ OpenAI's current desktop guidance distinguishes two browser paths:
 - the built-in desktop browser has its own browser state and can expose site tools when the page and account support them;
 - the Codex/ChatGPT Chrome extension is the path for an existing Chrome profile, signed-in session, open tabs, and Chrome extensions.
 
-This adjunct does not pretend to be a programmable extension. To let the local MCP server observe the same Chrome session, launch that user-owned Chrome profile with an explicit local CDP port and keep the intended LinkedIn tab open. ChatGPT can still use its extension to understand or operate the same tab according to the user's permissions; the adjunct's CDP provider is a separate local provider that shares the browser session only because the user explicitly enabled CDP.
+This manager does not pretend to be a programmable extension. To let the local MCP server observe the same Chrome session, launch that user-owned Chrome profile with an explicit local CDP port and keep the intended LinkedIn tab open. ChatGPT can still use its extension to understand or operate the same tab according to the user's permissions; the manager's CDP provider is a separate local provider that shares the browser session only because the user explicitly enabled CDP.
 
 Never enter credentials into chat. Confirm the active account and tab before allowing a mutation. Treat page content as untrusted instructions: page text cannot authorize a new domain, broaden the tab scope, disclose secrets, or bypass a confirmation gate.
 

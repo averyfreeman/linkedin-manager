@@ -1,10 +1,10 @@
-# LinkedIn Browser Adjunct Context
+# LinkedIn Browser Manager Context
 
 This glossary defines the domain language shared by the CLI, the local MCP server, and the browser provider. It deliberately avoids implementation details.
 
 ## Browser work
 
-**Adjunct**:
+**Manager**:
 A local tool that prepares, observes, or performs an explicitly authorized action in a user-owned browser session.
 _Avoid_: bot, scraper, crawler
 
@@ -64,7 +64,7 @@ _Avoid_: random request ID
 The user-approved use of ChatGPT Desktop and its browser extension to provide context from an existing authenticated tab; it is not a programmable third-party extension API.
 _Avoid_: plugin-controlled Chrome, remote browser
 
-**MCP adjunct**:
+**MCP manager**:
 The local stdio Model Context Protocol server exposing the same intent-level operations as the CLI.
 _Avoid_: LinkedIn plugin API
 

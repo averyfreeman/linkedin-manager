@@ -1,11 +1,11 @@
 ---
-name: linkedin-adjunct
-description: Use the LinkedIn CLI/MCP adjunct for bounded review, profile changes, and post publication through an already-authenticated visible browser tab.
+name: linkedin-manager
+description: Use the LinkedIn CLI/MCP manager for bounded review, profile changes, and post publication through an already-authenticated visible browser tab.
 ---
 
-# LinkedIn adjunct operating rules
+# LinkedIn manager operating rules
 
-Use the adjunct only for the user’s own authorized LinkedIn work through a visible, already-authenticated tab. The server reads rendered page content and visible controls; it does not scrape hidden interfaces, call private LinkedIn APIs, intercept network traffic, or crawl profiles.
+Use the manager only for the user’s own authorized LinkedIn work through a visible, already-authenticated tab. The server reads rendered page content and visible controls; it does not scrape hidden interfaces, call private LinkedIn APIs, intercept network traffic, or crawl profiles.
 
 ## Safe workflow
 

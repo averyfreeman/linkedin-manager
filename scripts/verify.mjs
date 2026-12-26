@@ -26,10 +26,10 @@ const portableManifest = JSON.parse(await readFile(path.join(root, "plugins/link
 if (portableManifest.name !== packageJson.name || portableManifest.version !== packageJson.version) throw new Error("Portable plugin.json metadata is inconsistent.");
 
 const mcp = JSON.parse(await readFile(path.join(root, "plugins/linkedin-manager/.mcp.json"), "utf8"));
-if (!mcp.mcpServers?.["linkedin-adjunct-local"]?.command) throw new Error("Local MCP server configuration is missing.");
+if (!mcp.mcpServers?.["linkedin-manager-local"]?.command) throw new Error("Local MCP server configuration is missing.");
 
 const portableMcp = JSON.parse(await readFile(path.join(root, "plugins/linkedin-manager/mcp.json"), "utf8"));
-if (portableMcp.mcpServers?.["linkedin-adjunct-local"]?.type !== "stdio" || !portableMcp.mcpServers?.["linkedin-adjunct-local"]?.command) throw new Error("Portable mcp.json server configuration is missing.");
+if (portableMcp.mcpServers?.["linkedin-manager-local"]?.type !== "stdio" || !portableMcp.mcpServers?.["linkedin-manager-local"]?.command) throw new Error("Portable mcp.json server configuration is missing.");
 
 const marketplace = JSON.parse(await readFile(path.join(root, ".agents/plugins/marketplace.json"), "utf8"));
 if (!marketplace.plugins?.some((plugin) => plugin.name === "linkedin-manager")) throw new Error("Marketplace plugin entry is missing.");

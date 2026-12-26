@@ -2,7 +2,7 @@
 
 ![LinkedIn Management hero](assets/hero.png)
 
-Safety-gated, local CLI and stdio MCP tooling (`v0.3.1`) for user-approved LinkedIn work through an already-authenticated visible browser tab, built for **Hermes Agent**, **Pi Coder (`pi`)**, **OpenAI Codex CLI (`codex`)**, and **Antigravity CLI (`agy`)**.
+Safety-gated, local CLI and stdio MCP tooling (`v0.4.0`) for user-approved LinkedIn work through an already-authenticated visible browser tab, built for **Hermes Agent**, **Pi Coder (`pi`)**, **OpenAI Codex CLI (`codex`)**, and **Antigravity CLI (`agy`)**.
 
 ## Supported Harnesses
 
@@ -14,6 +14,20 @@ Safety-gated, local CLI and stdio MCP tooling (`v0.3.1`) for user-approved Linke
 | **4** | **Antigravity CLI (`agy`)** | Symlink `~/.gemini/config/plugins/linkedin-manager -> $HOME/.agents/plugins/linkedin-manager/plugins/linkedin-manager` and run `agy plugin enable linkedin-manager` |
 
 Released under the [MIT License](LICENSE) (Copyright (c) 2026 Avery Freeman).
+
+## Breaking changes in v0.4.0
+
+All legacy `linkedin-adjunct` / `linkedin-chatgpt-adjunct` aliases were removed; see [ADR 0010](docs/adr/0010-rename-linkedin-adjunct-to-linkedin-manager.md). Update callers before upgrading:
+
+| Old | New |
+| :--- | :--- |
+| `linkedin-adjunct`, `linkedin-adjunct-mcp`, `linkedin-adjunct-mcp-http` bins | `linkedin-manager`, `linkedin-manager-mcp`, `linkedin-manager-mcp-http` |
+| MCP servers `linkedin-adjunct-local`, `linkedin-adjunct-https` | `linkedin-manager-local`, `linkedin-manager-https` |
+| `LINKEDIN_ADJUNCT_*` environment variables | `LINKEDIN_MANAGER_*` |
+| Default state directory `.linkedin-adjunct/` | `.linkedin-manager/` |
+| Skill `linkedin-adjunct` | Skill `linkedin-manager` |
+
+Existing journal files under the old state directory are not migrated automatically.
 
 ## What this is
 
@@ -29,7 +43,7 @@ Released under the [MIT License](LICENSE) (Copyright (c) 2026 Avery Freeman).
 
 - It is not a LinkedIn API client, scraper, crawler, or private-endpoint wrapper.
 - It does not bypass login challenges, CAPTCHA, consent prompts, rate limits, or account protections.
-- It does not claim that a third-party MCP server can program the ChatGPT Chrome extension directly. The extension supplies browser-session context to ChatGPT; this local adjunct connects to the same Chrome session only when the user has explicitly enabled a local CDP endpoint.
+- It does not claim that a third-party MCP server can program the ChatGPT Chrome extension directly. The extension supplies browser-session context to ChatGPT; this local manager connects to the same Chrome session only when the user has explicitly enabled a local CDP endpoint.
 - It does not store cookies, passwords, browser profiles, access tokens, or credentials.
 
 ## Current support boundary
@@ -54,7 +68,7 @@ Use a dedicated Chrome profile and explicitly opt into a local debugging port:
 ```sh
 /Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome \\
   --remote-debugging-port=9222 \\
-  --user-data-dir=/tmp/linkedin-adjunct-chrome
+  --user-data-dir=/tmp/linkedin-manager-chrome
 ```
 
 Sign in to LinkedIn in that profile, leave the intended LinkedIn tab open, then install the project:

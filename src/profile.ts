@@ -1,4 +1,4 @@
-import { AdjunctError } from "./errors.js";
+import { ManagerError } from "./errors.js";
 import { parseMarkdownDocument } from "./markdown-document.js";
 import type {
   ProfileChange,
@@ -89,14 +89,14 @@ export function diffProfile(snapshot: ProfileSnapshot, patch: ProfilePatch): Pro
 
 export function selectProfileChange(changes: ProfileChange[], field?: string, changeIndex?: number): ProfileChange {
   if (changeIndex !== undefined) {
-    if (!Number.isInteger(changeIndex) || changeIndex < 0) throw new AdjunctError("change-index must be a non-negative integer.", { code: "INVALID_INPUT" });
+    if (!Number.isInteger(changeIndex) || changeIndex < 0) throw new ManagerError("change-index must be a non-negative integer.", { code: "INVALID_INPUT" });
     const selected = changes[changeIndex];
-    if (!selected) throw new AdjunctError(`No profile change exists at index ${changeIndex}.`, { code: "INVALID_INPUT" });
+    if (!selected) throw new ManagerError(`No profile change exists at index ${changeIndex}.`, { code: "INVALID_INPUT" });
     return selected;
   }
   const selected = field ? changes.filter((change) => change.field === field) : changes;
   if (selected.length !== 1) {
-    throw new AdjunctError(`Expected exactly one profile change; found ${selected.length}. Select --field or --change-index.`, { code: "INVALID_INPUT" });
+    throw new ManagerError(`Expected exactly one profile change; found ${selected.length}. Select --field or --change-index.`, { code: "INVALID_INPUT" });
   }
   return selected[0] as ProfileChange;
 }
@@ -105,7 +105,7 @@ export function assertProfileChange(change: ProfileChange): void {
   if (change.operation === "update" && change.field && change.after !== undefined) return;
   if (change.operation === "add" && change.kind && change.fields && Object.keys(change.fields).length > 0) return;
   if (change.operation === "remove" && change.kind && change.id) return;
-  throw new AdjunctError("Profile change must be one complete update, add, or remove operation.", { code: "INVALID_INPUT" });
+  throw new ManagerError("Profile change must be one complete update, add, or remove operation.", { code: "INVALID_INPUT" });
 }
 
 export function profileToMarkdown(snapshot: ProfileSnapshot): string {

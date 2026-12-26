@@ -5,7 +5,7 @@ import { describe, test } from "node:test";
 import { MemoryOperationJournal } from "./journal.js";
 import { startHttpMcpServer } from "./mcp-http.js";
 import { MemoryBrowserProvider } from "./provider.js";
-import { LinkedInAdjunct } from "./service.js";
+import { LinkedInManager } from "./service.js";
 
 async function freePort(): Promise<number> {
   const probe = createServer();
@@ -30,7 +30,7 @@ describe("Streamable HTTP MCP boundary", () => {
       host: "127.0.0.1",
       port: await freePort(),
       authToken: "test-token",
-      service: new LinkedInAdjunct(new MemoryBrowserProvider(), new MemoryOperationJournal()),
+      service: new LinkedInManager(new MemoryBrowserProvider(), new MemoryOperationJournal()),
     });
     try {
       const health = await fetch(`http://${handle.host}:${handle.port}/healthz`);

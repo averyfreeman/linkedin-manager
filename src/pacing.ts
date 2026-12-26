@@ -1,4 +1,4 @@
-import { AdjunctError } from "./errors.js";
+import { ManagerError } from "./errors.js";
 
 export type PacingProfile = "off" | "standard" | "cautious" | "manual";
 export type PacingAction = "inspect" | "navigate" | "click" | "fill" | "submit";
@@ -49,7 +49,7 @@ export interface PacingPolicyOptions {
 function assertDelay(value: number | undefined, label: string): number | undefined {
   if (value === undefined) return undefined;
   if (!Number.isFinite(value) || value < 0 || value > 120_000) {
-    throw new AdjunctError(`${label} must be between 0 and 120000 milliseconds.`, { code: "INVALID_INPUT" });
+    throw new ManagerError(`${label} must be between 0 and 120000 milliseconds.`, { code: "INVALID_INPUT" });
   }
   return Math.floor(value);
 }
@@ -57,7 +57,7 @@ function assertDelay(value: number | undefined, label: string): number | undefin
 export function parsePacingProfile(value: string | undefined): PacingProfile {
   const profile = value ?? "standard";
   if (profile !== "off" && profile !== "standard" && profile !== "cautious" && profile !== "manual") {
-    throw new AdjunctError(`Unknown pacing profile '${profile}'.`, { code: "INVALID_INPUT" });
+    throw new ManagerError(`Unknown pacing profile '${profile}'.`, { code: "INVALID_INPUT" });
   }
   return profile;
 }
@@ -82,7 +82,7 @@ export class PacingPolicy {
     const base = PROFILE_TIMINGS[this.profile];
     const min = assertDelay(options.minActionDelayMs, "minActionDelayMs") ?? base.action.min;
     const max = assertDelay(options.maxActionDelayMs, "maxActionDelayMs") ?? base.action.max;
-    if (min > max) throw new AdjunctError("minActionDelayMs cannot exceed maxActionDelayMs.", { code: "INVALID_INPUT" });
+    if (min > max) throw new ManagerError("minActionDelayMs cannot exceed maxActionDelayMs.", { code: "INVALID_INPUT" });
     this.timings = { ...base, action: { min, max } };
     this.sleepFn = options.sleep ?? ((milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)));
     this.randomFn = options.random ?? Math.random;
@@ -92,7 +92,7 @@ export class PacingPolicy {
   async wait(action: PacingAction): Promise<void> {
     if (this.profile === "manual") {
       if (!this.onManualStep) {
-        throw new AdjunctError(`Manual pacing requires explicit continuation before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
+        throw new ManagerError(`Manual pacing requires explicit continuation before '${action}'.`, { code: "STEP_CONFIRMATION_REQUIRED" });
       }
       await this.onManualStep(action);
       return;

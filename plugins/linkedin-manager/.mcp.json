@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "linkedin-adjunct-local": {
+    "linkedin-manager-local": {
       "command": "bash",
       "args": ["./scripts/launch-local-mcp"],
       "cwd": ".",

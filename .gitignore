@@ -4,7 +4,7 @@ coverage/
 .env
 .env.*
 !.env.example
-.linkedin-adjunct/
+.linkedin-manager/
 downloads/
 *.log
 .DS_Store

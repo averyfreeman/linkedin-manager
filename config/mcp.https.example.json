@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "linkedin-adjunct-https": {
+    "linkedin-manager-https": {
       "type": "streamable-http",
       "url": "https://your-private-host.example/mcp",
       "headers": {

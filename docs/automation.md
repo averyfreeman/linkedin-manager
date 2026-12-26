@@ -26,7 +26,7 @@ LINKEDIN_DEBUG_PORT=9222
 # The browser profile must already be open and authenticated.
 15 9 * * 1-5 cd /absolute/path/to/linkedin-manager && \
   node dist/cli.js post publish --file content/weekday.md --yes --json \
-  >> /absolute/path/to/linkedin-adjunct-cron.jsonl 2>> /absolute/path/to/linkedin-adjunct-cron.err
+  >> /absolute/path/to/linkedin-manager-cron.jsonl 2>> /absolute/path/to/linkedin-manager-cron.err
 ```
 
 For scheduled mutations, prefer conservative pacing and a stable idempotency key:
@@ -35,7 +35,7 @@ For scheduled mutations, prefer conservative pacing and a stable idempotency key
 15 9 * * 1-5 cd /absolute/path/to/linkedin-manager && \
   LINKEDIN_PACING_PROFILE=cautious node dist/cli.js post publish \
   --file content/weekday.md --yes --json --idempotency-key weekday-$(date +\%F) \
-  >> /absolute/path/to/linkedin-adjunct-cron.jsonl 2>> /absolute/path/to/linkedin-adjunct-cron.err
+  >> /absolute/path/to/linkedin-manager-cron.jsonl 2>> /absolute/path/to/linkedin-manager-cron.err
 ```
 
 Do not put credentials or cookies in cron. The browser session is the authentication boundary.

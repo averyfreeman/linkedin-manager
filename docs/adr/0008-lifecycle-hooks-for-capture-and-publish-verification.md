@@ -4,7 +4,7 @@ status: accepted
 
 # Add typed lifecycle hooks for observable verification
 
-The adjunct needs extension points for audit sinks, capture archival, publish verification, and future workflow integrations without allowing external hooks to receive secrets or arbitrary page contents.
+The manager needs extension points for audit sinks, capture archival, publish verification, and future workflow integrations without allowing external hooks to receive secrets or arbitrary page contents.
 
 ## Decision
 

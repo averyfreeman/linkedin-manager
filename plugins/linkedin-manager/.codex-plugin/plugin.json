@@ -1,7 +1,7 @@
 {
   "id": "linkedin-manager",
   "name": "linkedin-manager",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "LinkedIn Management: safety-gated CLI and MCP tooling for user-approved LinkedIn work through an authenticated visible browser tab.",
   "author": {
     "name": "Avery Freeman",
@@ -27,6 +27,6 @@
     "developerName": "Avery Freeman",
     "category": "Productivity",
     "capabilities": ["Interactive", "Write"],
-    "defaultPrompt": "Use the LinkedIn adjunct to inspect the authenticated tab, review the requested change, and ask for explicit confirmation before any LinkedIn mutation."
+    "defaultPrompt": "Use the LinkedIn manager to inspect the authenticated tab, review the requested change, and ask for explicit confirmation before any LinkedIn mutation."
   }
 }

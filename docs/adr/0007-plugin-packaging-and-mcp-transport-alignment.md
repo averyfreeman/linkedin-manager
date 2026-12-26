@@ -2,7 +2,7 @@
 status: accepted
 ---
 
-# Package the adjunct as a private plugin with stdio-first MCP transport
+# Package the manager as a private plugin with stdio-first MCP transport
 
 The project is distributed as a repo-local OpenAI/Codex marketplace plugin. The plugin wraps the existing CLI and MCP runtime; it does not duplicate LinkedIn behavior or assume that a marketplace plugin can directly control a browser extension.
 
@@ -18,6 +18,6 @@ The project is distributed as a repo-local OpenAI/Codex marketplace plugin. The 
 
 ## Consequences
 
-The plugin works locally without publishing a hosted service. Operators who need HTTPS can run `linkedin-adjunct-mcp-http`, terminate TLS in a reverse proxy or configure native certificates, and provide an explicit remote browser provider before exposing it beyond loopback. ChatGPT Desktop integration remains subject to the client’s current MCP configuration and permission model.
+The plugin works locally without publishing a hosted service. Operators who need HTTPS can run `linkedin-manager-mcp-http`, terminate TLS in a reverse proxy or configure native certificates, and provide an explicit remote browser provider before exposing it beyond loopback. ChatGPT Desktop integration remains subject to the client’s current MCP configuration and permission model.
 
 The transport layer is reusable for future deployments, while the browser-provider boundary prevents transport choice from silently changing the security model.

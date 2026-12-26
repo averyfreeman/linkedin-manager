@@ -2,9 +2,9 @@
 status: accepted
 ---
 
-# Build the adjunct as an independent sibling repository
+# Build the manager as an independent sibling repository
 
-The existing `devtools-mcp-linkedin-post` checkout contains unrelated uncommitted changes and already has a narrow posting/profile implementation. The adjunct is therefore created as a new sibling repository under the same build directory, with a shared conceptual core but no destructive edits to the source checkout. This keeps the initial Git tree reviewable and lets the new project establish its own GitHub remote, release cadence, and MCP configuration.
+The existing `devtools-mcp-linkedin-post` checkout contains unrelated uncommitted changes and already has a narrow posting/profile implementation. The manager is therefore created as a new sibling repository under the same build directory, with a shared conceptual core but no destructive edits to the source checkout. This keeps the initial Git tree reviewable and lets the new project establish its own GitHub remote, release cadence, and MCP configuration.
 
 ## Considered options
 

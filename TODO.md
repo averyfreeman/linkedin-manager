@@ -2,7 +2,7 @@
 
 Priorities are aimed at helping a member present evidence for AI developer tools, AI infrastructure, and implementation roles. Keep claims grounded in user-provided work and project evidence; describe developing AI work as self-directed unless the evidence supports a stronger employment claim.
 
-The current implementation boundary is documented in [the architecture overview](docs/architecture.md). LinkedIn’s help pages describe platform sections and controls, while this list tracks work that the adjunct itself could support.
+The current implementation boundary is documented in [the architecture overview](docs/architecture.md). LinkedIn’s help pages describe platform sections and controls, while this list tracks work that the manager itself could support.
 
 ## P0 — Make existing technical evidence easy to maintain
 

@@ -1,12 +1,12 @@
 {
   "mcpServers": {
-    "linkedin-adjunct": {
+    "linkedin-manager": {
       "command": "node",
       "args": ["/absolute/path/to/linkedin-manager/dist/mcp.js"],
       "cwd": "/absolute/path/to/linkedin-manager",
       "env": {
         "LINKEDIN_DEBUG_PORT": "9222",
-        "LINKEDIN_ADJUNCT_JOURNAL": "/absolute/path/to/linkedin-adjunct-operations.jsonl"
+        "LINKEDIN_MANAGER_JOURNAL": "/absolute/path/to/linkedin-manager-operations.jsonl"
       }
     }
   }

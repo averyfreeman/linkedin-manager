@@ -1,4 +1,4 @@
-export type AdjunctErrorCode =
+export type ManagerErrorCode =
   | "INVALID_INPUT"
   | "SAFETY_CONFIRMATION_REQUIRED"
   | "NO_LINKEDIN_TAB"
@@ -14,8 +14,8 @@ export type AdjunctErrorCode =
   | "STEP_CONFIRMATION_REQUIRED"
   | "REMOTE_PROVIDER_REQUIRED";
 
-export class AdjunctError extends Error {
-  readonly code: AdjunctErrorCode;
+export class ManagerError extends Error {
+  readonly code: ManagerErrorCode;
   readonly retryable: boolean;
   readonly exitCode: number;
   readonly details?: Record<string, unknown>;
@@ -23,7 +23,7 @@ export class AdjunctError extends Error {
   constructor(
     message: string,
     options: {
-      code: AdjunctErrorCode;
+      code: ManagerErrorCode;
       retryable?: boolean;
       exitCode?: number;
       details?: Record<string, unknown>;
@@ -31,7 +31,7 @@ export class AdjunctError extends Error {
     },
   ) {
     super(message, { cause: options.cause });
-    this.name = "AdjunctError";
+    this.name = "ManagerError";
     this.code = options.code;
     this.retryable = options.retryable ?? false;
     this.exitCode = options.exitCode ?? exitCodeFor(options.code);
@@ -39,7 +39,7 @@ export class AdjunctError extends Error {
   }
 }
 
-export function exitCodeFor(code: AdjunctErrorCode): number {
+export function exitCodeFor(code: ManagerErrorCode): number {
   if (code === "INVALID_INPUT" || code === "SAFETY_CONFIRMATION_REQUIRED" || code === "LIMIT_EXCEEDED" || code === "LIFECYCLE_VETO" || code === "STEP_CONFIRMATION_REQUIRED") return 2;
   if (code === "NO_LINKEDIN_TAB" || code === "AMBIGUOUS_TAB" || code === "AUTHENTICATION_REQUIRED" || code === "BROWSER_FAILURE" || code === "REMOTE_PROVIDER_REQUIRED") return 3;
   if (code === "UNSUPPORTED_CONTROL" || code === "VERIFICATION_FAILED") return 4;
@@ -47,10 +47,10 @@ export function exitCodeFor(code: AdjunctErrorCode): number {
   return 1;
 }
 
-export function toAdjunctError(error: unknown): AdjunctError {
-  if (error instanceof AdjunctError) return error;
+export function toManagerError(error: unknown): ManagerError {
+  if (error instanceof ManagerError) return error;
   if (error instanceof Error) {
-    return new AdjunctError(error.message, { code: "BROWSER_FAILURE", retryable: true, cause: error });
+    return new ManagerError(error.message, { code: "BROWSER_FAILURE", retryable: true, cause: error });
   }
-  return new AdjunctError(String(error), { code: "BROWSER_FAILURE", retryable: true });
+  return new ManagerError(String(error), { code: "BROWSER_FAILURE", retryable: true });
 }

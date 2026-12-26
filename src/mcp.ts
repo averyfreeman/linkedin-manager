@@ -3,12 +3,12 @@ import { pathToFileURL } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { toAdjunctError } from "./errors.js";
+import { toManagerError } from "./errors.js";
 import { FileOperationJournal } from "./journal.js";
 import { parsePostMarkdown } from "./post.js";
 import { parseProfileMarkdown } from "./profile.js";
 import { CdpBrowserProvider } from "./provider.js";
-import { LinkedInAdjunct } from "./service.js";
+import { LinkedInManager } from "./service.js";
 
 export const MCP_TOOL_DESCRIPTIONS = {
   list_linkedin_tabs: "List open browser tabs visible to the local LinkedIn provider and identify which tabs are LinkedIn pages. Use when selecting or verifying the authenticated tab before any review or mutation.",
@@ -39,11 +39,11 @@ function textResult(value: unknown): { content: [{ type: "text"; text: string }]
 }
 
 function errorResult(error: unknown): { content: [{ type: "text"; text: string }]; isError: true } {
-  const adjunctError = toAdjunctError(error);
+  const managerError = toManagerError(error);
   return {
     content: [{
       type: "text",
-      text: JSON.stringify({ error: { code: adjunctError.code, message: adjunctError.message, retryable: adjunctError.retryable } }, null, 2),
+      text: JSON.stringify({ error: { code: managerError.code, message: managerError.message, retryable: managerError.retryable } }, null, 2),
     }],
     isError: true,
   };
@@ -57,8 +57,8 @@ async function safeTool<T>(action: () => Promise<T> | T): Promise<ReturnType<typ
   }
 }
 
-export function createMcpServer(service: LinkedInAdjunct): McpServer {
-  const server = new McpServer({ name: "linkedin-manager", version: "0.3.1" });
+export function createMcpServer(service: LinkedInManager): McpServer {
+  const server = new McpServer({ name: "linkedin-manager", version: "0.4.0" });
 
   server.tool("list_linkedin_tabs", MCP_TOOL_DESCRIPTIONS.list_linkedin_tabs, {}, async () => safeTool(() => service.listTabs()));
 
@@ -112,14 +112,14 @@ export function createMcpServer(service: LinkedInAdjunct): McpServer {
   return server;
 }
 
-export function createDefaultMcpService(): LinkedInAdjunct {
+export function createDefaultMcpService(): LinkedInManager {
   const debugPort = Number(process.env.LINKEDIN_DEBUG_PORT ?? "9222");
   const provider = new CdpBrowserProvider({
     debugPort,
     ...(process.env.LINKEDIN_TAB_ID ? { tabId: process.env.LINKEDIN_TAB_ID } : {}),
   });
-  const journal = new FileOperationJournal(path.resolve(process.env.LINKEDIN_ADJUNCT_JOURNAL ?? ".linkedin-adjunct/operations.jsonl"));
-  return new LinkedInAdjunct(provider, journal, { defaultMaxChars: 12_000 });
+  const journal = new FileOperationJournal(path.resolve(process.env.LINKEDIN_MANAGER_JOURNAL ?? ".linkedin-manager/operations.jsonl"));
+  return new LinkedInManager(provider, journal, { defaultMaxChars: 12_000 });
 }
 
 export async function runMcpServer(): Promise<void> {
@@ -130,8 +130,8 @@ export async function runMcpServer(): Promise<void> {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runMcpServer().catch((error) => {
-    const adjunctError = toAdjunctError(error);
-    process.stderr.write(`${JSON.stringify({ error: { code: adjunctError.code, message: adjunctError.message } })}\n`);
-    process.exitCode = adjunctError.exitCode;
+    const managerError = toManagerError(error);
+    process.stderr.write(`${JSON.stringify({ error: { code: managerError.code, message: managerError.message } })}\n`);
+    process.exitCode = managerError.exitCode;
   });
 }
